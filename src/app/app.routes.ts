@@ -41,6 +41,11 @@ export const routes: Routes = [
           import('./features/conversations/chat.component').then((m) => m.ChatComponent),
       },
       {
+        path: 'app/memories',
+        loadComponent: () =>
+          import('./features/memories/memories.component').then((m) => m.MemoriesComponent),
+      },
+      {
         path: 'app/projects',
         loadComponent: () =>
           import('./features/projects/projects.component').then((m) => m.ProjectsComponent),

@@ -519,6 +519,7 @@ export class AppShellComponent {
 
   protected readonly memberItems: readonly NavItem[] = [
     { label: 'Chat IA', path: '/app/chat', icon: 'chat' },
+    { label: 'Memórias', path: '/app/memories', icon: 'memory' },
     { label: 'Projetos e RAG', path: '/app/projects', icon: 'projects' },
     { label: 'Tarefas Remotas', path: '/app/tasks', icon: 'tasks' },
     { label: 'Dispositivos', path: '/app/devices', icon: 'devices' },

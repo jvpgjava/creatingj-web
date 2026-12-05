@@ -22,7 +22,10 @@ export type IconName =
   | 'search'
   | 'trash'
   | 'shield'
-  | 'check';
+  | 'check'
+  | 'memory'
+  | 'upload'
+  | 'download';
 
 @Component({
   selector: 'app-icon',
@@ -137,6 +140,20 @@ export type IconName =
         }
         @case ('check') {
           <polyline points="20 6 9 17 4 12" />
+        }
+        @case ('memory') {
+          <path d="M12 2a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3.3 5.9L9 19h6l.7-4.1A7 7 0 0 0 12 2z" />
+          <line x1="9" y1="22" x2="15" y2="22" />
+        }
+        @case ('upload') {
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        }
+        @case ('download') {
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
         }
       }
     </svg>

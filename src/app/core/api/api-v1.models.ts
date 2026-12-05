@@ -404,3 +404,79 @@ export interface AdminUsageOverviewResponse {
   totalTokensToday: number;
   totalRequestsToday: number;
 }
+
+export type MemoryCategory =
+  | 'PROFILE'
+  | 'PREFERENCE'
+  | 'STACK'
+  | 'PROJECT_FACT'
+  | 'WORKFLOW'
+  | 'GENERAL';
+
+export type MemorySource =
+  | 'MANUAL'
+  | 'IMPORTED_CHATGPT'
+  | 'IMPORTED_CLAUDE'
+  | 'IMPORTED_GEMINI'
+  | 'IMPORTED_MARKDOWN'
+  | 'IMPORTED_JSON'
+  | 'IMPORTED_TEXT';
+
+export interface UserMemoryResponse {
+  id: string;
+  category: MemoryCategory;
+  title: string;
+  content: string;
+  source: MemorySource;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserMemoriesResponse {
+  items: UserMemoryResponse[];
+  enabledCount: number;
+  maxAllowed: number;
+}
+
+export interface CreateUserMemoryRequest {
+  category?: MemoryCategory;
+  title?: string;
+  content: string;
+  enabled?: boolean;
+}
+
+export interface UpdateUserMemoryRequest {
+  category?: MemoryCategory;
+  title?: string;
+  content?: string;
+  enabled?: boolean;
+}
+
+export interface ImportUserMemoriesRequest {
+  source?: MemorySource;
+  defaultCategory?: MemoryCategory;
+  rawText?: string;
+  items?: Array<{
+    category?: MemoryCategory;
+    title?: string;
+    content: string;
+    enabled?: boolean;
+  }>;
+}
+
+export interface ImportUserMemoriesResponse {
+  importedCount: number;
+  skippedDuplicateCount: number;
+  skippedUnsafeCount: number;
+  skippedLimitCount: number;
+  imported: UserMemoryResponse[];
+}
+
+export interface ExportUserMemoriesResponse {
+  format: 'json' | 'markdown';
+  exportedAt: string;
+  count: number;
+  markdown: string;
+  memories: UserMemoryResponse[];
+}
