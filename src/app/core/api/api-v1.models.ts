@@ -132,8 +132,12 @@ export interface ConversationsPageResponse {
   totalElements: number;
 }
 
+export type AssistantMode = 'DEFAULT' | 'EDU' | 'ARCHITECT';
+
 export interface SendMessageRequest {
   content: string;
+  projectId?: string | null;
+  assistantMode?: AssistantMode;
 }
 
 export interface MessageResponse {
@@ -174,6 +178,41 @@ export interface CreateProjectRequest {
   name: string;
   slug: string;
   description?: string;
+}
+
+export type ProjectRuleCategory =
+  | 'BUSINESS_INVARIANT'
+  | 'ARCHITECTURE_RULE'
+  | 'CLEAN_CODE'
+  | 'DOMAIN_GLOSSARY'
+  | 'SECURITY_POLICY'
+  | 'FORBIDDEN_PATTERN';
+
+export interface ProjectRuleResponse {
+  id: string;
+  projectId: string;
+  category: ProjectRuleCategory;
+  title: string;
+  content: string;
+  priority: number;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProjectRuleRequest {
+  category: ProjectRuleCategory;
+  title: string;
+  content: string;
+  priority?: number;
+}
+
+export interface UpdateProjectRuleRequest {
+  category?: ProjectRuleCategory;
+  title?: string;
+  content?: string;
+  priority?: number;
+  enabled?: boolean;
 }
 
 export interface ProjectResponse {

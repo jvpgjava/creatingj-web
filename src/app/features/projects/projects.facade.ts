@@ -2,11 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import {
   CreateProjectRequest,
+  CreateProjectRuleRequest,
   IngestKnowledgeSourceRequest,
   KnowledgeIndexJobResponse,
   KnowledgeSearchResponse,
   KnowledgeSourceResponse,
   ProjectResponse,
+  ProjectRuleResponse,
 } from '../../core/api/api-v1.models';
 import { NotificationService } from '../../core/errors/notification.service';
 import { normalizeApiError } from '../../core/errors/problem-detail';
@@ -48,9 +50,11 @@ export class ProjectsFacade {
   private readonly selectedSignal = signal<ProjectResponse | null>(null);
   private readonly sourcesSignal = signal<readonly KnowledgeSourceResponse[]>([]);
   private readonly jobsSignal = signal<readonly KnowledgeIndexJobResponse[]>([]);
+  private readonly rulesSignal = signal<readonly ProjectRuleResponse[]>([]);
   private readonly searchResultSignal = signal<KnowledgeSearchResponse | null>(null);
   private readonly loadingProjectsSignal = signal(false);
   private readonly loadingKnowledgeSignal = signal(false);
+  private readonly loadingRulesSignal = signal(false);
   private readonly submittingSignal = signal(false);
   private readonly searchingSignal = signal(false);
   private readonly errorSignal = signal<string | null>(null);
@@ -59,9 +63,11 @@ export class ProjectsFacade {
   readonly selectedProject = this.selectedSignal.asReadonly();
   readonly sources = this.sourcesSignal.asReadonly();
   readonly jobs = this.jobsSignal.asReadonly();
+  readonly rules = this.rulesSignal.asReadonly();
   readonly searchResult = this.searchResultSignal.asReadonly();
   readonly loadingProjects = this.loadingProjectsSignal.asReadonly();
   readonly loadingKnowledge = this.loadingKnowledgeSignal.asReadonly();
+  readonly loadingRules = this.loadingRulesSignal.asReadonly();
   readonly submitting = this.submittingSignal.asReadonly();
   readonly searching = this.searchingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
@@ -89,7 +95,77 @@ export class ProjectsFacade {
   selectProject(project: ProjectResponse): void {
     this.selectedSignal.set(project);
     this.searchResultSignal.set(null);
+    this.rulesSignal.set([]);
     this.loadKnowledge(project.id);
+  }
+
+  loadRules(projectId?: string): void {
+    const id = projectId ?? this.selectedSignal()?.id;
+    if (!id) {
+      return;
+    }
+    this.loadingRulesSignal.set(true);
+    this.api.listRules(id).subscribe({
+      next: (items) => {
+        this.rulesSignal.set(items);
+        this.loadingRulesSignal.set(false);
+      },
+      error: (err: unknown) => {
+        this.loadingRulesSignal.set(false);
+        this.errorSignal.set(normalizeApiError(err).message);
+      },
+    });
+  }
+
+  createRule(request: CreateProjectRuleRequest, onSuccess?: () => void): void {
+    const project = this.selectedSignal();
+    if (!project) {
+      return;
+    }
+    this.submittingSignal.set(true);
+    this.errorSignal.set(null);
+    this.api.createRule(project.id, request).subscribe({
+      next: (created) => {
+        this.submittingSignal.set(false);
+        this.rulesSignal.update((list) => [...list.filter((r) => r.id !== created.id), created]);
+        this.notifications.success(`Regra "${created.title}" adicionada à Constituição.`);
+        onSuccess?.();
+      },
+      error: (err: unknown) => {
+        this.submittingSignal.set(false);
+        this.errorSignal.set(normalizeApiError(err).message);
+      },
+    });
+  }
+
+  toggleRule(rule: ProjectRuleResponse): void {
+    const project = this.selectedSignal();
+    if (!project) {
+      return;
+    }
+    this.api.updateRule(project.id, rule.id, { enabled: !rule.enabled }).subscribe({
+      next: (updated) => {
+        this.rulesSignal.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.notifications.info(
+          updated.enabled ? `Regra "${updated.title}" ativada.` : `Regra "${updated.title}" pausada.`,
+        );
+      },
+      error: (err: unknown) => this.notifications.error(normalizeApiError(err).message),
+    });
+  }
+
+  deleteRule(rule: ProjectRuleResponse): void {
+    const project = this.selectedSignal();
+    if (!project) {
+      return;
+    }
+    this.api.deleteRule(project.id, rule.id).subscribe({
+      next: () => {
+        this.rulesSignal.update((list) => list.filter((r) => r.id !== rule.id));
+        this.notifications.info(`Regra "${rule.title}" removida.`);
+      },
+      error: (err: unknown) => this.notifications.error(normalizeApiError(err).message),
+    });
   }
 
   loadKnowledge(projectId: string): void {

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AssistantMode,
   ConversationHistoryResponse,
   ConversationSummaryResponse,
   ConversationsPageResponse,
@@ -43,10 +44,19 @@ export class ConversationsApiService {
     );
   }
 
-  sendMessageSync(conversationId: string, content: string): Observable<MessageExchangeResponse> {
+  sendMessageSync(
+    conversationId: string,
+    content: string,
+    projectId?: string | null,
+    assistantMode?: AssistantMode,
+  ): Observable<MessageExchangeResponse> {
     return this.http.post<MessageExchangeResponse>(
       `${this.baseUrl}/${encodeURIComponent(conversationId)}/messages`,
-      { content },
+      {
+        content,
+        ...(projectId ? { projectId } : {}),
+        ...(assistantMode ? { assistantMode } : {}),
+      },
     );
   }
 
@@ -65,11 +75,16 @@ export class ConversationsApiService {
     content: string,
     onEvent: (payload: SseGenerationEventPayload, frame: SseFrame) => void,
     signal: AbortSignal,
+    options?: { readonly projectId?: string | null; readonly assistantMode?: AssistantMode },
   ): Promise<void> {
     const url = `${this.baseUrl}/${encodeURIComponent(conversationId)}/messages/stream`;
     return postSseStream(
       url,
-      { content },
+      {
+        content,
+        ...(options?.projectId ? { projectId: options.projectId } : {}),
+        ...(options?.assistantMode ? { assistantMode: options.assistantMode } : {}),
+      },
       (frame) => {
         if (!frame.data) {
           return;

@@ -83,12 +83,9 @@ import { IconComponent } from '../../shared/ui/icon.component';
       min-height: 100dvh;
       display: grid;
       place-items: center;
-      padding: 1.25rem;
+      padding: 1.5rem;
       position: relative;
-      background:
-        radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 42%),
-        radial-gradient(circle at bottom left, rgba(96, 165, 250, 0.12), transparent 42%),
-        var(--cj-bg);
+      background: var(--cj-bg);
     }
 
     .top-action {
@@ -99,8 +96,10 @@ import { IconComponent } from '../../shared/ui/icon.component';
 
     .auth-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 390px;
       padding: 2rem 1.75rem;
+      border-top: 3px solid var(--cj-accent);
+      box-shadow: var(--cj-shadow);
       display: flex;
       flex-direction: column;
       gap: 1.25rem;
@@ -111,44 +110,46 @@ import { IconComponent } from '../../shared/ui/icon.component';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.35rem;
+      gap: 0.4rem;
     }
 
     .auth-mascot {
+      width: 72px;
+      height: 72px;
       object-fit: contain;
-      filter: drop-shadow(0 12px 26px rgba(56, 189, 248, 0.35));
     }
 
     h1 {
       margin: 0.25rem 0 0;
-      font-size: 1.75rem;
-      letter-spacing: -0.02em;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
     }
 
     .auth-tagline {
       margin: 0;
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: var(--cj-primary);
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--cj-text-muted);
     }
 
     .auth-alert {
-      padding: 0.75rem 0.9rem;
+      padding: 0.65rem 0.85rem;
       border-radius: var(--cj-radius-sm);
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      background: rgba(220, 38, 38, 0.08);
       color: var(--cj-danger);
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
 
     .auth-form {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 0.9rem;
     }
 
     .auth-submit {
-      min-height: 46px;
+      min-height: 42px;
       width: 100%;
       margin-top: 0.25rem;
     }
@@ -158,9 +159,9 @@ import { IconComponent } from '../../shared/ui/icon.component';
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
-      font-size: 0.86rem;
       padding-top: 0.5rem;
       border-top: 1px solid var(--cj-border);
+      font-size: 0.82rem;
     }
 
     @media (max-width: 480px) {

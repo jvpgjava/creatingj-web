@@ -120,9 +120,7 @@ interface FeatureCard {
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      background:
-        radial-gradient(60% 42% at 50% 0%, rgba(56, 189, 248, 0.16), transparent 72%),
-        var(--cj-bg);
+      background: var(--cj-bg);
     }
 
     .portal-nav {
@@ -151,11 +149,11 @@ interface FeatureCard {
 
     .version-pill {
       font-size: 0.72rem;
-      padding: 0.15rem 0.5rem;
+      padding: 0.15rem 0.55rem;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--cj-primary);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: var(--cj-surface-elevated);
+      color: var(--cj-text-muted);
+      border: 1px solid var(--cj-border-strong);
     }
 
     .nav-actions {

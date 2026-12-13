@@ -1,7 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { KnowledgeSourceResponse } from '../../core/api/api-v1.models';
+import {
+  KnowledgeSourceResponse,
+  ProjectRuleCategory,
+  ProjectRuleResponse,
+} from '../../core/api/api-v1.models';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/ui/status-badge.component';
 import { ProjectsFacade, isSensitiveSourcePath, slugifyProjectName } from './projects.facade';
@@ -145,6 +149,14 @@ const MAX_UPLOAD_BYTES = 200 * 1024;
               <button
                 type="button"
                 class="cj-btn"
+                [class.cj-btn-primary]="activeTab() === 'rules'"
+                (click)="openRulesTab()"
+              >
+                Constituição / Regras ({{ facade.rules().length }})
+              </button>
+              <button
+                type="button"
+                class="cj-btn"
                 [class.cj-btn-primary]="activeTab() === 'jobs'"
                 (click)="activeTab.set('jobs')"
               >
@@ -152,6 +164,127 @@ const MAX_UPLOAD_BYTES = 200 * 1024;
               </button>
             </div>
           </div>
+
+          @if (activeTab() === 'rules') {
+            <section class="cj-card">
+              <h3>Nova Regra da Constituição do Projeto</h3>
+              <p class="cj-muted sub">
+                Regras ativas são injetadas automaticamente no Chat e no Agente para garantir regras de negócio e Clean Code.
+              </p>
+              <form [formGroup]="ruleForm" (ngSubmit)="submitRule()" class="source-form">
+                <div class="form-grid">
+                  <div>
+                    <label for="rule-cat" class="cj-label">Categoria</label>
+                    <select id="rule-cat" formControlName="category" class="cj-select">
+                      @for (c of ruleCategories; track c.value) {
+                        <option [value]="c.value">{{ c.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label for="rule-prio" class="cj-label">Prioridade (1 = mais alta)</label>
+                    <input
+                      id="rule-prio"
+                      type="number"
+                      min="1"
+                      max="1000"
+                      formControlName="priority"
+                      class="cj-input"
+                    />
+                  </div>
+                  <div class="span-2">
+                    <label for="rule-title" class="cj-label">Título curto</label>
+                    <input
+                      id="rule-title"
+                      type="text"
+                      formControlName="title"
+                      class="cj-input"
+                      placeholder="Ex.: Idempotência obrigatória em cobranças"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label for="rule-content" class="cj-label">Descrição da regra / padrão</label>
+                  <textarea
+                    id="rule-content"
+                    rows="3"
+                    formControlName="content"
+                    class="cj-textarea"
+                    placeholder="Explique a invariante de negócio, arquitetura ou Clean Code que a IA nunca pode violar..."
+                  ></textarea>
+                </div>
+                <div class="form-actions">
+                  <button
+                    type="submit"
+                    class="cj-btn cj-btn-primary"
+                    [disabled]="facade.submitting() || ruleForm.invalid"
+                  >
+                    {{ facade.submitting() ? 'Salvando...' : 'Adicionar à Constituição' }}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="cj-card">
+              <h3>Regras cadastradas ({{ facade.rules().length }})</h3>
+              @if (facade.loadingRules()) {
+                <p class="cj-muted">Carregando constituição do projeto...</p>
+              } @else if (facade.rules().length === 0) {
+                <p class="cj-muted">Nenhuma regra cadastrada ainda para este projeto.</p>
+              } @else {
+                <div class="cj-table-wrap">
+                  <table class="cj-table">
+                    <thead>
+                      <tr>
+                        <th>Prioridade</th>
+                        <th>Categoria</th>
+                        <th>Regra</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (rule of facade.rules(); track rule.id) {
+                        <tr>
+                          <td class="cj-mono">#{{ rule.priority }}</td>
+                          <td><app-status-badge [label]="rule.category" tone="info" /></td>
+                          <td>
+                            <strong>{{ rule.title }}</strong>
+                            <div class="cj-muted" style="font-size: 0.82rem; margin-top: 2px;">
+                              {{ rule.content }}
+                            </div>
+                          </td>
+                          <td>
+                            <app-status-badge
+                              [label]="rule.enabled ? 'Ativa' : 'Pausada'"
+                              [tone]="rule.enabled ? 'success' : 'warning'"
+                            />
+                          </td>
+                          <td style="white-space: nowrap;">
+                            <button
+                              type="button"
+                              class="cj-btn"
+                              style="margin-right: 0.35rem;"
+                              (click)="facade.toggleRule(rule)"
+                            >
+                              {{ rule.enabled ? 'Pausar' : 'Ativar' }}
+                            </button>
+                            <button
+                              type="button"
+                              class="cj-btn cj-btn-danger"
+                              (click)="confirmDeleteRule(rule)"
+                            >
+                              Remover
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </section>
+          }
 
           @if (activeTab() === 'sources') {
             <section class="cj-card">
@@ -539,8 +672,27 @@ export class ProjectsComponent implements OnInit {
   protected readonly facade = inject(ProjectsFacade);
 
   protected readonly showCreateProject = signal(false);
-  protected readonly activeTab = signal<'sources' | 'search' | 'jobs'>('sources');
+  protected readonly activeTab = signal<'sources' | 'search' | 'rules' | 'jobs'>('sources');
   protected searchQuery = '';
+
+  protected readonly ruleCategories: readonly {
+    readonly value: ProjectRuleCategory;
+    readonly label: string;
+  }[] = [
+    { value: 'BUSINESS_INVARIANT', label: 'Regra / Invariante de Negócio' },
+    { value: 'ARCHITECTURE_RULE', label: 'Arquitetura & Camadas' },
+    { value: 'CLEAN_CODE', label: 'Clean Code & Qualidade' },
+    { value: 'DOMAIN_GLOSSARY', label: 'Glossário do Domínio' },
+    { value: 'SECURITY_POLICY', label: 'Política de Segurança' },
+    { value: 'FORBIDDEN_PATTERN', label: 'Anti-pattern Proibido' },
+  ];
+
+  protected readonly ruleForm = this.fb.nonNullable.group({
+    category: ['BUSINESS_INVARIANT' as ProjectRuleCategory, [Validators.required]],
+    priority: [20, [Validators.required, Validators.min(1), Validators.max(1000)]],
+    title: ['', [Validators.required, Validators.minLength(2)]],
+    content: ['', [Validators.required, Validators.minLength(5)]],
+  });
 
   protected readonly projectForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -632,6 +784,41 @@ export class ProjectsComponent implements OnInit {
 
   runSearch(): void {
     this.facade.search(this.searchQuery);
+  }
+
+  openRulesTab(): void {
+    this.activeTab.set('rules');
+    this.facade.loadRules();
+  }
+
+  submitRule(): void {
+    if (this.ruleForm.invalid) {
+      return;
+    }
+    const raw = this.ruleForm.getRawValue();
+    this.facade.createRule(
+      {
+        category: raw.category,
+        priority: Number(raw.priority) || 20,
+        title: raw.title.trim(),
+        content: raw.content.trim(),
+      },
+      () => {
+        this.ruleForm.reset({
+          category: 'BUSINESS_INVARIANT',
+          priority: 20,
+          title: '',
+          content: '',
+        });
+      },
+    );
+  }
+
+  confirmDeleteRule(rule: ProjectRuleResponse): void {
+    if (typeof window !== 'undefined' && !window.confirm(`Remover regra "${rule.title}"?`)) {
+      return;
+    }
+    this.facade.deleteRule(rule);
   }
 
   statusTone(status: string): BadgeTone {

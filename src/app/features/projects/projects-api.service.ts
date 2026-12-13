@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CreateProjectRequest,
+  CreateProjectRuleRequest,
   IngestKnowledgeSourceRequest,
   IngestKnowledgeSourceResponse,
   KnowledgeIndexJobsResponse,
@@ -11,7 +12,9 @@ import {
   KnowledgeSearchResponse,
   KnowledgeSourcesResponse,
   ProjectResponse,
+  ProjectRuleResponse,
   ProjectsPageResponse,
+  UpdateProjectRuleRequest,
 } from '../../core/api/api-v1.models';
 
 @Injectable({ providedIn: 'root' })
@@ -63,6 +66,39 @@ export class ProjectsApiService {
     return this.http.post<KnowledgeSearchResponse>(
       `${this.baseUrl}/${encodeURIComponent(projectId)}/knowledge/search`,
       request,
+    );
+  }
+
+  listRules(projectId: string): Observable<ProjectRuleResponse[]> {
+    return this.http.get<ProjectRuleResponse[]>(
+      `${this.baseUrl}/${encodeURIComponent(projectId)}/rules`,
+    );
+  }
+
+  createRule(
+    projectId: string,
+    request: CreateProjectRuleRequest,
+  ): Observable<ProjectRuleResponse> {
+    return this.http.post<ProjectRuleResponse>(
+      `${this.baseUrl}/${encodeURIComponent(projectId)}/rules`,
+      request,
+    );
+  }
+
+  updateRule(
+    projectId: string,
+    ruleId: string,
+    request: UpdateProjectRuleRequest,
+  ): Observable<ProjectRuleResponse> {
+    return this.http.patch<ProjectRuleResponse>(
+      `${this.baseUrl}/${encodeURIComponent(projectId)}/rules/${encodeURIComponent(ruleId)}`,
+      request,
+    );
+  }
+
+  deleteRule(projectId: string, ruleId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/${encodeURIComponent(projectId)}/rules/${encodeURIComponent(ruleId)}`,
     );
   }
 }

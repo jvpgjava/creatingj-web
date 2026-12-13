@@ -172,9 +172,9 @@ interface NavItem {
   styles: `
     .shell {
       display: grid;
-      grid-template-columns: 268px minmax(0, 1fr);
+      grid-template-columns: 248px minmax(0, 1fr);
       min-height: 100dvh;
-      background: var(--cj-bg-glow), var(--cj-bg);
+      background: var(--cj-bg);
     }
 
     .sidebar {
@@ -185,27 +185,27 @@ interface NavItem {
       flex-direction: column;
       background: var(--cj-surface);
       border-right: 1px solid var(--cj-border);
-      padding: 1.1rem 0.9rem;
-      gap: 1.1rem;
+      padding: 0.9rem 0.75rem;
+      gap: 0.95rem;
       z-index: 40;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      padding: 0.15rem 0.35rem 0.95rem;
+      gap: 0.65rem;
+      padding: 0.2rem 0.4rem 0.85rem;
       border-bottom: 1px solid var(--cj-border);
     }
 
     .brand-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
-      background: linear-gradient(145deg, rgba(14, 165, 233, 0.18), rgba(37, 99, 235, 0.12));
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: var(--cj-surface-elevated);
+      border: 1px solid var(--cj-border);
       flex-shrink: 0;
     }
 
@@ -260,15 +260,15 @@ interface NavItem {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 0.7rem;
-      min-height: 40px;
-      padding: 0.5rem 0.75rem;
-      border-radius: 10px;
+      gap: 0.65rem;
+      min-height: 36px;
+      padding: 0.4rem 0.7rem;
+      border-radius: 7px;
       color: var(--cj-text-muted);
       font-weight: 500;
-      font-size: 0.89rem;
+      font-size: 0.86rem;
       text-decoration: none;
-      transition: background 0.15s ease, color 0.15s ease;
+      transition: background 0.14s ease, color 0.14s ease;
     }
 
     .nav-link:hover {
@@ -278,50 +278,51 @@ interface NavItem {
     }
 
     .nav-link.active {
-      background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(37, 99, 235, 0.08));
-      color: var(--cj-primary);
+      background: var(--cj-surface-elevated);
+      color: var(--cj-text);
       font-weight: 600;
+      border: 1px solid var(--cj-border);
     }
 
     .nav-link.active::before {
       content: '';
       position: absolute;
       left: 0;
-      top: 8px;
-      bottom: 8px;
-      width: 3px;
+      top: 7px;
+      bottom: 7px;
+      width: 2.5px;
       border-radius: 999px;
-      background: linear-gradient(180deg, #0ea5e9, #2563eb);
+      background: var(--cj-primary);
     }
 
     .sidebar-footer {
       border-top: 1px solid var(--cj-border);
-      padding-top: 0.9rem;
+      padding-top: 0.8rem;
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
+      gap: 0.6rem;
     }
 
     .user-card {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      padding: 0.45rem 0.55rem;
-      border-radius: 10px;
+      gap: 0.6rem;
+      padding: 0.4rem 0.5rem;
+      border-radius: 8px;
       background: var(--cj-surface-elevated);
       border: 1px solid var(--cj-border);
     }
 
     .avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
       display: grid;
       place-items: center;
-      font-size: 0.78rem;
-      font-weight: 800;
-      color: #ffffff;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--cj-btn-primary-fg);
+      background: var(--cj-btn-primary-bg);
       flex-shrink: 0;
     }
 

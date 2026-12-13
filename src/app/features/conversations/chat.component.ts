@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AssistantMode } from '../../core/api/api-v1.models';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
 import { ConversationsFacade } from './conversations.facade';
@@ -11,52 +12,66 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
   providers: [ConversationsFacade],
   imports: [FormsModule, SafeMarkdownComponent, StatusBadgeComponent, IconComponent],
   template: `
-    <div class="chat-layout">
-      <aside class="conv-panel cj-card" [class.mobile-open]="mobileListOpen()">
-        <div class="conv-header">
-          <strong>Conversas</strong>
-          <button type="button" class="cj-btn cj-btn-primary btn-sm" (click)="newChat()">
-            <app-icon name="plus" [size]="14" />
+    <div class="chat-shell">
+      <aside class="history-pane" [class.mobile-open]="mobileListOpen()">
+        <div class="history-head">
+          <span class="history-title">Conversas</span>
+          <button type="button" class="cj-btn cj-btn-primary btn-xs" (click)="newChat()">
+            <app-icon name="plus" [size]="13" />
             <span>Nova</span>
           </button>
         </div>
 
-        <div class="conv-list">
+        <div class="history-list">
           @if (facade.loadingList()) {
-            <p class="cj-muted pad">Carregando histórico...</p>
+            <p class="cj-muted pad">Sincronizando histórico...</p>
           } @else if (facade.conversations().length === 0) {
-            <p class="cj-muted pad">Nenhuma conversa ainda.</p>
+            <p class="cj-muted pad">Suas conversas aparecerão aqui em todos os dispositivos.</p>
           } @else {
             @for (conv of facade.conversations(); track conv.id) {
               <button
                 type="button"
-                class="conv-item"
+                class="history-item"
                 [class.active]="facade.activeConversation()?.id === conv.id"
                 (click)="openConversation(conv.id)"
               >
-                <span class="conv-title">{{ conv.title }}</span>
+                <span class="history-item-title">{{ conv.title }}</span>
               </button>
             }
           }
         </div>
       </aside>
 
-      <section class="chat-stage cj-card">
-        <header class="stage-header">
+      <section class="conversation-stage">
+        <header class="stage-bar">
           <button
             type="button"
-            class="cj-btn btn-sm mobile-toggle"
+            class="cj-btn btn-xs mobile-toggle"
             (click)="mobileListOpen.set(!mobileListOpen())"
           >
-            <app-icon name="menu" [size]="15" />
-            <span>Conversas ({{ facade.conversations().length }})</span>
+            <app-icon name="menu" [size]="14" />
+            <span>Histórico ({{ facade.conversations().length }})</span>
           </button>
-          <div class="stage-title">
-            {{ facade.activeConversation()?.title || 'Nova conversa CreatingJ' }}
+
+          <div class="stage-heading">
+            {{ facade.activeConversation()?.title || 'Nova conversa' }}
           </div>
-          <div class="stage-status" aria-live="polite">
+
+          <div class="stage-controls">
+            <select
+              class="cj-select project-picker"
+              aria-label="Projeto ativo para RAG e Regras"
+              [ngModel]="facade.selectedProjectId() || ''"
+              (ngModelChange)="facade.setSelectedProjectId($event)"
+            >
+              <option value="">Sem projeto (geral)</option>
+              @for (p of facade.projects(); track p.id) {
+                <option [value]="p.id">Projeto: {{ p.name }}</option>
+              }
+            </select>
+
             @if (facade.state() === 'streaming' || facade.state() === 'sending') {
-              <app-status-badge label="Gerando..." tone="info" />
+              <span class="cj-text-shimmer stream-pill">Pensando e gerando...</span>
             } @else if (facade.state() === 'cancelled') {
               <app-status-badge label="Cancelado" tone="warning" />
             } @else if (facade.state() === 'failed') {
@@ -65,149 +80,215 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
           </div>
         </header>
 
-        <div class="messages-scroll">
-          @if (facade.loadingHistory()) {
-            <div class="cj-muted center-note">Carregando mensagens...</div>
-          } @else if (facade.messages().length === 0 && !facade.streamingText()) {
-            <div class="welcome-state">
-              <img
-                src="assets/creatingj-mascot.png"
-                alt="Mascote 3D CreatingJ"
-                width="124"
-                height="124"
-                class="welcome-mascot"
-              />
-              <h2>Como posso ajudar no seu código hoje?</h2>
-              <p class="cj-muted">Não existe limite para sua imaginação.</p>
-              <div class="quick-prompts">
-                @for (prompt of quickPrompts; track prompt) {
-                  <button type="button" class="cj-btn quick-btn" (click)="usePrompt(prompt)">
-                    {{ prompt }}
-                  </button>
-                }
-              </div>
-            </div>
-          } @else {
-            @for (msg of facade.messages(); track msg.id) {
-              <article class="msg" [class.msg-user]="msg.role === 'USER'">
-                <div class="msg-role">
-                  {{ msg.role === 'USER' ? 'Você' : 'CreatingJ' }}
+        <div class="thread-scroll">
+          <div class="thread-column">
+            @if (facade.loadingHistory()) {
+              <div class="cj-muted center-note">Carregando histórico sincronizado...</div>
+            } @else if (facade.messages().length === 0 && !facade.streamingText()) {
+              <div class="welcome-block">
+                <img
+                  src="assets/creatingj-mascot.png"
+                  alt="CreatingJ"
+                  width="64"
+                  height="64"
+                  class="welcome-logo"
+                />
+                <h1>Olá! Como posso ajudar hoje?</h1>
+                <p class="cj-muted">
+                  Conectado às suas Memórias Portáteis, Regras do Projeto e Documentações Oficiais.
+                </p>
+                <div class="suggestion-grid">
+                  @for (prompt of quickPrompts; track prompt) {
+                    <button type="button" class="suggestion-chip" (click)="usePrompt(prompt)">
+                      {{ prompt }}
+                    </button>
+                  }
                 </div>
-                @if (msg.role === 'USER') {
-                  <div class="msg-user-text">{{ msg.content }}</div>
-                } @else {
-                  <app-safe-markdown [content]="msg.content" />
-                }
-              </article>
-            }
-
-            @if (facade.streamingText()) {
-              <article class="msg msg-streaming">
-                <div class="msg-role">CreatingJ • escrevendo...</div>
-                <app-safe-markdown [content]="facade.streamingText()" />
-              </article>
-            }
-          }
-
-          @if (facade.error(); as error) {
-            <div class="chat-error" role="alert">{{ error }}</div>
-          }
-        </div>
-
-        <form class="composer" (ngSubmit)="send()">
-          <label for="chat-input" class="cj-sr-only">Mensagem para o CreatingJ</label>
-          <textarea
-            id="chat-input"
-            class="cj-textarea composer-input"
-            rows="2"
-            name="draft"
-            [(ngModel)]="draft"
-            (keydown)="onKeydown($event)"
-            placeholder="Pergunte sobre arquitetura, debug, testes ou peça um refactor... (Enter envia, Shift+Enter quebra linha)"
-            [disabled]="facade.state() === 'sending' || facade.state() === 'streaming'"
-          ></textarea>
-          <div class="composer-actions">
-            @if (facade.state() === 'sending' || facade.state() === 'streaming') {
-              <button
-                type="button"
-                class="cj-btn cj-btn-danger"
-                (click)="facade.stopGeneration(true)"
-              >
-                <app-icon name="stop" [size]="14" />
-                <span>Parar</span>
-              </button>
+              </div>
             } @else {
-              <button
-                type="submit"
-                class="cj-btn cj-btn-primary"
-                [disabled]="!draft.trim()"
-              >
-                <app-icon name="send" [size]="14" />
-                <span>Enviar</span>
-              </button>
+              @for (msg of facade.messages(); track msg.id) {
+                <article class="turn" [class.turn-user]="msg.role === 'USER'">
+                  @if (msg.role === 'USER') {
+                    <div class="user-bubble">{{ msg.content }}</div>
+                  } @else {
+                    <div class="assistant-turn">
+                      <div class="turn-meta">CreatingJ</div>
+                      <app-safe-markdown [content]="msg.content" />
+                    </div>
+                  }
+                </article>
+              }
+
+              @if (facade.streamingText()) {
+                <article class="turn">
+                  <div class="assistant-turn">
+                    <div class="turn-meta cj-text-shimmer">CreatingJ · respondendo...</div>
+                    <app-safe-markdown [content]="facade.streamingText()" />
+                  </div>
+                </article>
+              }
+
+              @if (facade.learnableChip(); as chip) {
+                <div class="learn-bar">
+                  <button
+                    type="button"
+                    class="learn-chip"
+                    [disabled]="facade.savingChip()"
+                    (click)="facade.saveLearnableChip()"
+                  >
+                    <span>+ {{ chip.label }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="learn-dismiss"
+                    aria-label="Dispensar sugestão"
+                    (click)="facade.dismissLearnableChip()"
+                  >
+                    ✕
+                  </button>
+                </div>
+              }
+            }
+
+            @if (facade.error(); as error) {
+              <div class="chat-error" role="alert">{{ error }}</div>
             }
           </div>
-        </form>
+        </div>
+
+        <div class="composer-wrap">
+          <form class="composer-box" (ngSubmit)="send()">
+            <div class="mode-row">
+              @for (m of modes; track m.value) {
+                <button
+                  type="button"
+                  class="mode-pill"
+                  [class.active]="facade.assistantMode() === m.value"
+                  (click)="facade.setAssistantMode(m.value)"
+                >
+                  {{ m.label }}
+                </button>
+              }
+            </div>
+
+            <div class="input-row">
+              <label for="chat-input" class="cj-sr-only">Mensagem para o CreatingJ</label>
+              <textarea
+                id="chat-input"
+                class="composer-textarea"
+                rows="2"
+                name="draft"
+                [(ngModel)]="draft"
+                (keydown)="onKeydown($event)"
+                [placeholder]="composerPlaceholder()"
+                [disabled]="facade.state() === 'sending' || facade.state() === 'streaming'"
+              ></textarea>
+
+              @if (facade.state() === 'sending' || facade.state() === 'streaming') {
+                <button
+                  type="button"
+                  class="send-circle stop"
+                  aria-label="Parar resposta"
+                  (click)="facade.stopGeneration(true)"
+                >
+                  <app-icon name="stop" [size]="14" />
+                </button>
+              } @else {
+                <button
+                  type="submit"
+                  class="send-circle"
+                  aria-label="Enviar mensagem"
+                  [disabled]="!draft.trim()"
+                >
+                  <app-icon name="send" [size]="15" />
+                </button>
+              }
+            </div>
+          </form>
+          <p class="disclaimer">
+            O CreatingJ valida regras do projeto e docs oficiais, mas sempre revise e teste código crítico.
+          </p>
+        </div>
       </section>
     </div>
   `,
   styles: `
-    .chat-layout {
+    .chat-shell {
       display: grid;
-      grid-template-columns: 270px minmax(0, 1fr);
-      gap: 1rem;
-      height: calc(100dvh - 108px);
-      min-height: 520px;
-    }
-
-    .conv-panel {
-      display: flex;
-      flex-direction: column;
-      padding: 0.9rem;
-      gap: 0.75rem;
+      grid-template-columns: 246px minmax(0, 1fr);
+      height: calc(100dvh - 88px);
+      min-height: 540px;
+      border: 1px solid var(--cj-border);
+      border-radius: var(--cj-radius);
+      background: var(--cj-surface);
       overflow: hidden;
     }
 
-    .conv-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .conv-list {
-      flex: 1;
-      overflow-y: auto;
+    .history-pane {
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      border-right: 1px solid var(--cj-border);
+      background: var(--cj-bg);
+      min-height: 0;
     }
 
-    .conv-item {
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--cj-border);
+    }
+
+    .history-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--cj-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-xs {
+      min-height: 30px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.78rem;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.45rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .history-item {
       width: 100%;
       text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-radius: 7px;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--cj-text);
-      padding: 0.6rem 0.7rem;
-      border-radius: var(--cj-radius-sm);
+      color: var(--cj-text-muted);
       cursor: pointer;
-      font: inherit;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
+      transition: background 0.12s ease, color 0.12s ease;
     }
 
-    .conv-item:hover {
+    .history-item:hover {
       background: var(--cj-surface-hover);
+      color: var(--cj-text);
     }
 
-    .conv-item.active {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.4);
-      color: var(--cj-primary);
+    .history-item.active {
+      background: var(--cj-surface);
+      border-color: var(--cj-border);
+      color: var(--cj-text);
       font-weight: 600;
     }
 
-    .conv-title {
+    .history-item-title {
       display: block;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -215,48 +296,76 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
     }
 
     .pad {
-      padding: 0.5rem;
-      margin: 0;
-      font-size: 0.86rem;
+      padding: 0.75rem 0.6rem;
+      font-size: 0.82rem;
     }
 
-    .chat-stage {
+    .conversation-stage {
       display: flex;
       flex-direction: column;
-      padding: 0;
-      overflow: hidden;
-      min-width: 0;
+      min-height: 0;
+      background: var(--cj-surface);
     }
 
-    .stage-header {
+    .stage-bar {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.85rem 1.1rem;
+      padding: 0.65rem 1.1rem;
       border-bottom: 1px solid var(--cj-border);
       flex-wrap: wrap;
     }
 
-    .stage-title {
-      font-weight: 700;
-      flex: 1;
-      min-width: 160px;
+    .stage-heading {
+      font-weight: 600;
+      font-size: 0.9rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      flex: 1;
     }
 
-    .messages-scroll {
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .project-picker {
+      width: auto;
+      min-width: 170px;
+      max-width: 220px;
+      min-height: 32px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.8rem;
+    }
+
+    .stream-pill {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .mobile-toggle {
+      display: none;
+    }
+
+    .thread-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 1.15rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
+      padding: 1.5rem 1.25rem;
     }
 
-    .welcome-state {
-      margin: auto;
+    .thread-column {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .welcome-block {
+      margin: 3rem auto 1rem;
       text-align: center;
       max-width: 600px;
       display: flex;
@@ -265,135 +374,254 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       gap: 0.6rem;
     }
 
-    .welcome-mascot {
+    .welcome-logo {
       object-fit: contain;
-      filter: drop-shadow(0 10px 24px rgba(56, 189, 248, 0.35));
     }
 
-    .welcome-state h2 {
-      margin: 0.2rem 0 0;
+    .welcome-block h1 {
+      margin: 0.25rem 0 0;
       font-size: 1.35rem;
-    }
-
-    .quick-prompts {
-      margin-top: 0.75rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.55rem;
-    }
-
-    .quick-btn {
-      font-size: 0.84rem;
-      font-weight: 500;
-    }
-
-    .msg {
-      padding: 0.9rem 1.05rem;
-      border-radius: var(--cj-radius);
-      border: 1px solid var(--cj-border);
-      background: var(--cj-surface-elevated);
-      max-width: 92%;
-    }
-
-    .msg-user {
-      align-self: flex-end;
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.35);
-    }
-
-    .msg-streaming {
-      border-color: var(--cj-primary);
-    }
-
-    .msg-role {
-      font-size: 0.74rem;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--cj-text-muted);
-      margin-bottom: 0.4rem;
+      letter-spacing: -0.02em;
     }
 
-    .msg-user-text {
-      white-space: pre-wrap;
-    }
-
-    .chat-error {
-      padding: 0.75rem 0.95rem;
-      border-radius: var(--cj-radius-sm);
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      background: rgba(239, 68, 68, 0.12);
-      color: var(--cj-danger);
+    .welcome-block p {
+      margin: 0;
       font-size: 0.88rem;
     }
 
-    .center-note {
-      margin: auto;
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.55rem;
+      width: 100%;
+      margin-top: 1rem;
     }
 
-    .composer {
-      border-top: 1px solid var(--cj-border);
-      padding: 0.85rem 1rem;
+    .suggestion-chip {
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      border-radius: 9px;
+      border: 1px solid var(--cj-border);
+      background: var(--cj-bg);
+      color: var(--cj-text);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--cj-border-strong);
+      background: var(--cj-surface-elevated);
+    }
+
+    .turn {
       display: flex;
-      gap: 0.65rem;
+      flex-direction: column;
+    }
+
+    .turn-user {
       align-items: flex-end;
+    }
+
+    .user-bubble {
+      max-width: 82%;
+      padding: 0.7rem 1rem;
+      border-radius: 14px 14px 4px 14px;
+      background: var(--cj-surface-elevated);
+      border: 1px solid var(--cj-border);
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .assistant-turn {
+      width: 100%;
+      padding: 0.2rem 0;
+    }
+
+    .turn-meta {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--cj-text-muted);
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .learn-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+    }
+
+    .learn-chip {
+      border: 1px solid var(--cj-border-strong);
+      background: var(--cj-bg);
+      color: var(--cj-primary);
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .learn-chip:hover:not(:disabled) {
+      background: var(--cj-surface-elevated);
+    }
+
+    .learn-dismiss {
+      border: none;
+      background: transparent;
+      color: var(--cj-text-muted);
+      cursor: pointer;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    .chat-error {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--cj-radius-sm);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      background: rgba(220, 38, 38, 0.08);
+      color: var(--cj-danger);
+      font-size: 0.86rem;
+    }
+
+    .composer-wrap {
+      border-top: 1px solid var(--cj-border);
+      padding: 0.85rem 1.25rem 0.65rem;
       background: var(--cj-surface);
     }
 
-    .composer-input {
-      resize: vertical;
-      min-height: 46px;
-      max-height: 180px;
-    }
-
-    .composer-actions {
+    .composer-box {
+      max-width: 780px;
+      margin: 0 auto;
+      border: 1px solid var(--cj-border-strong);
+      border-radius: 14px;
+      background: var(--cj-bg);
+      padding: 0.55rem 0.75rem;
       display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      transition: border-color 0.14s ease;
+    }
+
+    .composer-box:focus-within {
+      border-color: var(--cj-primary);
+    }
+
+    .mode-row {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--cj-text-muted);
+      border-radius: 999px;
+      padding: 0.2rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-pill:hover {
+      color: var(--cj-text);
+      background: var(--cj-surface-hover);
+    }
+
+    .mode-pill.active {
+      background: var(--cj-surface);
+      border-color: var(--cj-border-strong);
+      color: var(--cj-text);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+    }
+
+    .composer-textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--cj-text);
+      font: inherit;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      resize: none;
+      max-height: 220px;
+      outline: none;
+      padding: 0.2rem 0.15rem;
+    }
+
+    .send-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: none;
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
+      cursor: pointer;
+      background: var(--cj-btn-primary-bg);
+      color: var(--cj-btn-primary-fg);
+      transition: opacity 0.14s ease;
     }
 
-    .btn-sm {
-      padding: 0.4rem 0.7rem;
-      font-size: 0.82rem;
-      min-height: 36px;
+    .send-circle:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
 
-    .mobile-toggle {
-      display: none;
+    .send-circle.stop {
+      background: var(--cj-danger);
+      color: #ffffff;
     }
 
-    @media (max-width: 900px) {
-      .chat-layout {
+    .disclaimer {
+      max-width: 780px;
+      margin: 0.45rem auto 0;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--cj-text-muted);
+    }
+
+    .center-note {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 860px) {
+      .chat-shell {
         grid-template-columns: minmax(0, 1fr);
-        height: calc(100dvh - 90px);
         position: relative;
+      }
+
+      .history-pane {
+        display: none;
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 260px;
+        z-index: 20;
+        box-shadow: var(--cj-shadow);
+      }
+
+      .history-pane.mobile-open {
+        display: flex;
       }
 
       .mobile-toggle {
         display: inline-flex;
-      }
-
-      .conv-panel {
-        display: none;
-        max-height: 240px;
-      }
-
-      .conv-panel.mobile-open {
-        display: flex;
-      }
-
-      .msg {
-        max-width: 100%;
-      }
-
-      .composer {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .composer-actions .cj-btn {
-        width: 100%;
-        min-height: 44px;
       }
     }
   `,
@@ -403,10 +631,17 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly mobileListOpen = signal(false);
   protected draft = '';
 
+  protected readonly modes: readonly { readonly value: AssistantMode; readonly label: string }[] = [
+    { value: 'DEFAULT', label: 'Padrão' },
+    { value: 'EDU', label: 'Modo EDU' },
+    { value: 'ARCHITECT', label: 'Arquiteto' },
+  ];
+
   protected readonly quickPrompts = [
-    'Revise a segurança de uma API REST e aponte riscos OWASP',
-    'Crie testes unitários cobrindo cenários positivos e negativos',
-    'Ajude a diagnosticar um bug de concorrência em produção',
+    'Explique didaticamente como o produto funciona (Modo EDU)',
+    'Sugira a melhor arquitetura e Design Patterns para este módulo',
+    'Revise meu código aplicando Clean Code e OWASP',
+    'Crie testes unitários cobrindo casos de borda e invariantes',
   ];
 
   ngOnInit(): void {
@@ -415,6 +650,17 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.facade.stopGeneration(false);
+  }
+
+  composerPlaceholder(): string {
+    const mode = this.facade.assistantMode();
+    if (mode === 'EDU') {
+      return 'Modo EDU: pergunte sobre o produto, fluxo ou stack... (Enter envia)';
+    }
+    if (mode === 'ARCHITECT') {
+      return 'Modo Arquiteto: peça arquitetura, Design Patterns ou Design System...';
+    }
+    return 'Pergunte sobre código, regras de negócio, debug ou testes... (Enter envia)';
   }
 
   newChat(): void {
@@ -440,11 +686,11 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   async send(): Promise<void> {
-    const content = this.draft.trim();
-    if (!content) {
+    const text = this.draft.trim();
+    if (!text) {
       return;
     }
     this.draft = '';
-    await this.facade.sendMessage(content);
+    await this.facade.sendMessage(text);
   }
 }

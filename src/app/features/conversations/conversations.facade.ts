@@ -1,11 +1,15 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  AssistantMode,
   ConversationSummaryResponse,
   MessageResponse,
+  ProjectResponse,
 } from '../../core/api/api-v1.models';
 import { NotificationService } from '../../core/errors/notification.service';
 import { normalizeApiError } from '../../core/errors/problem-detail';
+import { MemoriesApiService } from '../memories/memories-api.service';
+import { ProjectsApiService } from '../projects/projects-api.service';
 import { ConversationsApiService } from './conversations-api.service';
 
 export type GenerationUiState =
@@ -16,31 +20,102 @@ export type GenerationUiState =
   | 'cancelled'
   | 'failed';
 
+export interface LearnableChip {
+  readonly kind: 'PROJECT_RULE' | 'USER_MEMORY';
+  readonly label: string;
+  readonly title: string;
+  readonly content: string;
+}
+
+export function detectLearnableChip(userText: string): LearnableChip | null {
+  const trimmed = userText.trim();
+  if (trimmed.length < 18) {
+    return null;
+  }
+  const norm = trimmed
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const isRule = [
+    'regra de negocio:',
+    'regra do projeto:',
+    'invariante:',
+    'aqui nunca podemos',
+    'nunca permita ',
+    'padrao do projeto:',
+    'toda api deve',
+    'decisao arquitetural:',
+    'adr:',
+  ].some((tok) => norm.includes(tok));
+  const isPref = [
+    'sempre use ',
+    'nunca use ',
+    'aqui nos usamos ',
+    'prefiro que voce ',
+    'lembre que ',
+    'a partir de agora ',
+    'estou aprendendo ',
+    'sou estagiario',
+  ].some((tok) => norm.includes(tok));
+
+  if (!isRule && !isPref) {
+    return null;
+  }
+  const single = trimmed.replace(/\s+/g, ' ');
+  const title = single.length > 72 ? `${single.slice(0, 69)}...` : single;
+  if (isRule) {
+    return {
+      kind: 'PROJECT_RULE',
+      label: `Salvar como Regra do Projeto: "${title}"`,
+      title,
+      content: single,
+    };
+  }
+  return {
+    kind: 'USER_MEMORY',
+    label: `Salvar na Memória Portátil: "${title}"`,
+    title,
+    content: single,
+  };
+}
+
 @Injectable()
 export class ConversationsFacade {
   private readonly api = inject(ConversationsApiService);
+  private readonly projectsApi = inject(ProjectsApiService);
+  private readonly memoriesApi = inject(MemoriesApiService);
   private readonly notifications = inject(NotificationService);
 
   private readonly conversationsSignal = signal<readonly ConversationSummaryResponse[]>([]);
+  private readonly projectsSignal = signal<readonly ProjectResponse[]>([]);
   private readonly activeConversationSignal = signal<ConversationSummaryResponse | null>(null);
+  private readonly selectedProjectIdSignal = signal<string | null>(null);
+  private readonly assistantModeSignal = signal<AssistantMode>('DEFAULT');
   private readonly messagesSignal = signal<readonly MessageResponse[]>([]);
   private readonly stateSignal = signal<GenerationUiState>('idle');
   private readonly streamingTextSignal = signal('');
   private readonly activeGenerationIdSignal = signal<string | null>(null);
   private readonly loadingListSignal = signal(false);
   private readonly loadingHistorySignal = signal(false);
+  private readonly savingChipSignal = signal(false);
+  private readonly learnableChipSignal = signal<LearnableChip | null>(null);
   private readonly errorSignal = signal<string | null>(null);
 
   private abortController: AbortController | null = null;
 
   readonly conversations = this.conversationsSignal.asReadonly();
+  readonly projects = this.projectsSignal.asReadonly();
   readonly activeConversation = this.activeConversationSignal.asReadonly();
+  readonly selectedProjectId = this.selectedProjectIdSignal.asReadonly();
+  readonly assistantMode = this.assistantModeSignal.asReadonly();
   readonly messages = this.messagesSignal.asReadonly();
   readonly state = this.stateSignal.asReadonly();
   readonly streamingText = this.streamingTextSignal.asReadonly();
   readonly activeGenerationId = this.activeGenerationIdSignal.asReadonly();
   readonly loadingList = this.loadingListSignal.asReadonly();
   readonly loadingHistory = this.loadingHistorySignal.asReadonly();
+  readonly savingChip = this.savingChipSignal.asReadonly();
+  readonly learnableChip = this.learnableChipSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
 
   loadConversations(): void {
@@ -55,6 +130,61 @@ export class ConversationsFacade {
         this.errorSignal.set(normalizeApiError(err).message);
       },
     });
+    this.projectsApi.listProjects(0, 50).subscribe({
+      next: (page) => this.projectsSignal.set(page.items),
+      error: () => {
+        // non-blocking
+      },
+    });
+  }
+
+  setSelectedProjectId(projectId: string | null): void {
+    this.selectedProjectIdSignal.set(projectId && projectId.trim() ? projectId : null);
+  }
+
+  setAssistantMode(mode: AssistantMode): void {
+    this.assistantModeSignal.set(mode);
+  }
+
+  dismissLearnableChip(): void {
+    this.learnableChipSignal.set(null);
+  }
+
+  async saveLearnableChip(): Promise<void> {
+    const chip = this.learnableChipSignal();
+    if (!chip || this.savingChipSignal()) {
+      return;
+    }
+    this.savingChipSignal.set(true);
+    try {
+      const projectId = this.selectedProjectIdSignal();
+      if (chip.kind === 'PROJECT_RULE' && projectId) {
+        await firstValueFrom(
+          this.projectsApi.createRule(projectId, {
+            category: 'BUSINESS_INVARIANT',
+            title: chip.title,
+            content: chip.content,
+            priority: 20,
+          }),
+        );
+        this.notifications.success('Regra salva na Constituição do Projeto!');
+      } else {
+        await firstValueFrom(
+          this.memoriesApi.create({
+            category: chip.kind === 'PROJECT_RULE' ? 'PROJECT_FACT' : 'PREFERENCE',
+            title: chip.title,
+            content: chip.content,
+            enabled: true,
+          }),
+        );
+        this.notifications.success('Salvo na sua Memória Portátil sincronizada!');
+      }
+      this.learnableChipSignal.set(null);
+    } catch (err: unknown) {
+      this.notifications.error(normalizeApiError(err).message);
+    } finally {
+      this.savingChipSignal.set(false);
+    }
   }
 
   selectConversation(conversationId: string): void {
@@ -62,6 +192,7 @@ export class ConversationsFacade {
     this.loadingHistorySignal.set(true);
     this.errorSignal.set(null);
     this.streamingTextSignal.set('');
+    this.learnableChipSignal.set(null);
     this.stateSignal.set('idle');
 
     this.api.getHistory(conversationId).subscribe({
@@ -82,6 +213,7 @@ export class ConversationsFacade {
     this.activeConversationSignal.set(null);
     this.messagesSignal.set([]);
     this.streamingTextSignal.set('');
+    this.learnableChipSignal.set(null);
     this.errorSignal.set(null);
     this.stateSignal.set('idle');
   }
@@ -96,6 +228,7 @@ export class ConversationsFacade {
     this.stateSignal.set('sending');
     this.streamingTextSignal.set('');
     this.activeGenerationIdSignal.set(null);
+    this.learnableChipSignal.set(detectLearnableChip(content));
 
     try {
       let conversation = this.activeConversationSignal();
@@ -141,6 +274,10 @@ export class ConversationsFacade {
           }
         },
         this.abortController.signal,
+        {
+          projectId: this.selectedProjectIdSignal(),
+          assistantMode: this.assistantModeSignal(),
+        },
       );
 
       this.abortController = null;
