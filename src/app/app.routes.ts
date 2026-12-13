@@ -4,6 +4,11 @@ import { AppShellComponent } from './core/layout/app-shell.component';
 
 export const routes: Routes = [
   {
+    path: 'download',
+    loadComponent: () =>
+      import('./features/landing/landing.component').then((m) => m.LandingComponent),
+  },
+  {
     path: 'login',
     canActivate: [guestOnlyGuard],
     loadComponent: () =>

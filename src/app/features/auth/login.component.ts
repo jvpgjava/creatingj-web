@@ -71,6 +71,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
         </form>
 
         <nav class="auth-links" aria-label="Ações de conta">
+          <a routerLink="/download">Baixar IDE Desktop</a>
           <a routerLink="/activate">Ativar convite</a>
           <a routerLink="/reset-password">Esqueci minha senha</a>
         </nav>
