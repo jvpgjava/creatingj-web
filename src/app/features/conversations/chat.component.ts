@@ -3,6 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { AssistantMode } from '../../core/api/api-v1.models';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
+import {
+  buildAdrMarkdown,
+  buildNativePdf14Bytes,
+  downloadBinaryFile,
+  downloadTextFile,
+  slugifyFilename,
+} from './adr-exporter';
 import { ConversationsFacade } from './conversations.facade';
 import { SafeMarkdownComponent } from './safe-markdown.component';
 
@@ -106,13 +113,56 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                 </div>
               </div>
             } @else {
-              @for (msg of facade.messages(); track msg.id) {
+              @for (msg of facade.messages(); track msg.id; let idx = $index) {
                 <article class="turn" [class.turn-user]="msg.role === 'USER'">
                   @if (msg.role === 'USER') {
                     <div class="user-bubble">{{ msg.content }}</div>
                   } @else {
                     <div class="assistant-turn">
-                      <div class="turn-meta">CreatingJ</div>
+                      <div class="turn-meta-row">
+                        <span class="turn-meta">CreatingJ</span>
+                        <div class="turn-actions">
+                          <button type="button" class="turn-action-btn" (click)="copyText(msg.content)">
+                            Copiar
+                          </button>
+                          <button
+                            type="button"
+                            class="turn-action-btn"
+                            [class.accent]="facade.assistantMode() === 'ARCHITECT'"
+                            title="Exportar decisão arquitetural como ADR em Markdown"
+                            (click)="exportAdr(idx, 'md')"
+                          >
+                            ADR .md
+                          </button>
+                          <button
+                            type="button"
+                            class="turn-action-btn"
+                            [class.accent]="facade.assistantMode() === 'ARCHITECT'"
+                            title="Exportar decisão arquitetural como ADR em PDF nativo"
+                            (click)="exportAdr(idx, 'pdf')"
+                          >
+                            ADR .pdf
+                          </button>
+                          @if (facade.assistantMode() === 'EDU') {
+                            <button
+                              type="button"
+                              class="turn-action-btn accent"
+                              title="Baixar Guia de Onboarding em Markdown"
+                              (click)="exportOnboarding(msg.content, 'md')"
+                            >
+                              Guia .md
+                            </button>
+                            <button
+                              type="button"
+                              class="turn-action-btn accent"
+                              title="Baixar Guia de Onboarding em PDF nativo"
+                              (click)="exportOnboarding(msg.content, 'pdf')"
+                            >
+                              Guia .pdf
+                            </button>
+                          }
+                        </div>
+                      </div>
                       <app-safe-markdown [content]="msg.content" />
                     </div>
                   }
@@ -167,6 +217,16 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                   (click)="facade.setAssistantMode(m.value)"
                 >
                   {{ m.label }}
+                </button>
+              }
+              @if (facade.assistantMode() === 'EDU') {
+                <button
+                  type="button"
+                  class="mode-pill onboarding-trigger"
+                  [disabled]="facade.state() === 'sending' || facade.state() === 'streaming'"
+                  (click)="generateEduOnboardingGuide()"
+                >
+                  Gerar Guia de Onboarding
                 </button>
               }
             </div>
@@ -441,13 +501,57 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       padding: 0.2rem 0;
     }
 
+    .turn-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+      flex-wrap: wrap;
+    }
+
     .turn-meta {
       font-size: 0.74rem;
       font-weight: 600;
       color: var(--cj-text-muted);
-      margin-bottom: 0.35rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+    }
+
+    .turn-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .turn-action-btn {
+      border: 1px solid var(--cj-border);
+      background: transparent;
+      color: var(--cj-text-muted);
+      border-radius: 6px;
+      padding: 0.14rem 0.45rem;
+      font-size: 0.71rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .turn-action-btn:hover {
+      background: var(--cj-surface-elevated);
+      color: var(--cj-text);
+      border-color: var(--cj-border-strong);
+    }
+
+    .turn-action-btn.accent {
+      color: var(--cj-primary);
+      border-color: var(--cj-border-strong);
+    }
+
+    .onboarding-trigger {
+      margin-left: auto;
+      border-color: var(--cj-border-strong);
+      color: var(--cj-primary);
     }
 
     .learn-bar {
@@ -692,5 +796,85 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
     this.draft = '';
     await this.facade.sendMessage(text);
+  }
+
+  copyText(content: string): void {
+    void navigator.clipboard?.writeText(content);
+  }
+
+  exportAdr(messageIndex: number, format: 'md' | 'pdf'): void {
+    const messages = this.facade.messages();
+    const target = messages[messageIndex];
+    if (!target) {
+      return;
+    }
+    let userQuestion: string | undefined;
+    for (let i = messageIndex - 1; i >= 0; i--) {
+      if (messages[i].role === 'USER') {
+        userQuestion = messages[i].content;
+        break;
+      }
+    }
+    const projectName = this.activeProjectName();
+    const convTitle = this.facade.activeConversation()?.title || 'Decisão Arquitetural';
+    const adr = buildAdrMarkdown({
+      conversationTitle: convTitle,
+      projectName,
+      userQuestion,
+      assistantAnswer: target.content,
+    });
+    if (format === 'md') {
+      downloadTextFile(`${adr.filenameSlug}.md`, adr.markdown);
+    } else {
+      const date = new Date().toISOString().slice(0, 10);
+      const pdfBytes = buildNativePdf14Bytes({
+        badge: 'ARCHITECTURE DECISION RECORD',
+        title: `ADR: ${adr.title}`,
+        metaLine: `Projeto: ${projectName}  |  Status: Proposto  |  Data: ${date}`,
+        markdownBody: adr.markdown,
+      });
+      downloadBinaryFile(`${adr.filenameSlug}.pdf`, pdfBytes);
+    }
+  }
+
+  exportOnboarding(markdownContent: string, format: 'md' | 'pdf'): void {
+    const projectName = this.activeProjectName();
+    const slug = slugifyFilename(`ONBOARDING-${projectName}`);
+    if (format === 'md') {
+      downloadTextFile(`${slug}.md`, markdownContent);
+    } else {
+      const date = new Date().toISOString().slice(0, 10);
+      const pdfBytes = buildNativePdf14Bytes({
+        badge: 'GUIA DE ONBOARDING — MODO EDU',
+        title: `Onboarding Técnico: ${projectName}`,
+        metaLine: `Projeto: ${projectName}  |  Modo EDU CreatingJ  |  Data: ${date}`,
+        markdownBody: markdownContent,
+      });
+      downloadBinaryFile(`${slug}.pdf`, pdfBytes);
+    }
+  }
+
+  generateEduOnboardingGuide(): void {
+    const projectName = this.activeProjectName();
+    const prompt = [
+      `Atue no MODO EDU (mentor didático para onboarding de estagiários, novos devs e time de produto) para o projeto "${projectName}".`,
+      'Usando o RAG e a Constituição/Regras do Projeto ativas, gere um Guia Interativo de Onboarding contendo:',
+      '1. Visão Geral & Propósito do Produto',
+      '2. Arquitetura, Stack e Organização Principal',
+      '3. Por Onde Começar (trilha de leitura guiada passo a passo)',
+      '4. Fluxos Principais e Endpoints/Integrações Críticas',
+      '5. Regras de Negócio Invioláveis (Constituição do Projeto)',
+      '6. Pontos de Atenção, Armadilhas Comuns e Checklist do Primeiro Dia (+ 3 perguntas rápidas de fixação).',
+    ].join('\n');
+    this.facade.setAssistantMode('EDU');
+    void this.facade.sendMessage(prompt);
+  }
+
+  private activeProjectName(): string {
+    const pid = this.facade.selectedProjectId();
+    if (!pid) {
+      return 'CreatingJ';
+    }
+    return this.facade.projects().find((p) => p.id === pid)?.name || 'CreatingJ';
   }
 }
