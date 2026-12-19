@@ -157,9 +157,9 @@ import { normalizeApiError } from '../../core/errors/problem-detail';
     .auth-info {
       padding: 0.75rem;
       border-radius: var(--cj-radius-sm);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.12);
-      font-size: 0.88rem;
+      border: 1px solid var(--cj-primary-border);
+      background: var(--cj-primary-soft);
+      font-size: 0.86rem;
     }
 
     .back-link {

@@ -167,7 +167,7 @@ import { DevicesFacade } from './devices.facade';
     }
 
     .challenge-box {
-      border-color: rgba(56, 189, 248, 0.55);
+      border-color: var(--cj-primary-border);
       display: flex;
       flex-direction: column;
       gap: 0.75rem;

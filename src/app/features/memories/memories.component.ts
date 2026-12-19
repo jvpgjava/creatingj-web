@@ -560,8 +560,8 @@ import {
     }
 
     .chip.active {
-      border-color: var(--cj-primary);
-      background: rgba(14, 165, 233, 0.14);
+      border-color: var(--cj-primary-border);
+      background: var(--cj-primary-soft);
       color: var(--cj-primary);
     }
 
@@ -615,7 +615,8 @@ import {
     }
 
     .badge-cat {
-      background: rgba(14, 165, 233, 0.15);
+      background: var(--cj-primary-soft);
+      border: 1px solid var(--cj-primary-border);
       color: var(--cj-primary);
     }
 

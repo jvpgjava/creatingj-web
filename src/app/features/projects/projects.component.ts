@@ -541,8 +541,8 @@ const MAX_UPLOAD_BYTES = 200 * 1024;
     }
 
     .proj-item.active {
-      border-color: var(--cj-primary);
-      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--cj-primary-border);
+      background: var(--cj-primary-soft);
     }
 
     .proj-name {

@@ -94,17 +94,18 @@ import { parseSafeMarkdown } from '../../shared/utils/safe-markdown';
     }
 
     .inline-code {
-      padding: 0.1rem 0.35rem;
+      padding: 0.12rem 0.38rem;
       border-radius: 5px;
-      background: rgba(56, 189, 248, 0.14);
-      font-size: 0.86em;
+      background: var(--cj-inline-code-bg);
+      border: 1px solid var(--cj-border);
+      font-size: 0.84em;
     }
 
     .code-box {
-      border-radius: var(--cj-radius-sm);
+      border-radius: 8px;
       border: 1px solid var(--cj-border);
       background: var(--cj-code-bg);
-      color: #e2e8f0;
+      color: #e4e7ef;
       overflow: hidden;
     }
 
@@ -112,10 +113,11 @@ import { parseSafeMarkdown } from '../../shared/utils/safe-markdown';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 0.4rem 0.75rem;
-      background: rgba(255, 255, 255, 0.05);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 0.78rem;
+      padding: 0.4rem 0.8rem;
+      background: var(--cj-code-header);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.74rem;
+      color: #9ca3b5;
     }
 
     .code-lang {

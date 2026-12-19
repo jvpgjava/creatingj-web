@@ -295,8 +295,8 @@ import { TasksFacade } from './tasks.facade';
     }
 
     .task-item.active {
-      border-color: var(--cj-primary);
-      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--cj-primary-border);
+      background: var(--cj-primary-soft);
     }
 
     .task-item-top {

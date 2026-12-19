@@ -24,16 +24,16 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
         <div class="history-head">
           <span class="history-title">Conversas</span>
           <button type="button" class="cj-btn cj-btn-primary btn-xs" (click)="newChat()">
-            <app-icon name="plus" [size]="13" />
+            <app-icon name="plus" [size]="12" />
             <span>Nova</span>
           </button>
         </div>
 
         <div class="history-list">
           @if (facade.loadingList()) {
-            <p class="cj-muted pad">Sincronizando histórico...</p>
+            <p class="cj-muted pad">Sincronizando...</p>
           } @else if (facade.conversations().length === 0) {
-            <p class="cj-muted pad">Suas conversas aparecerão aqui em todos os dispositivos.</p>
+            <p class="cj-muted pad">Suas conversas sincronizam automaticamente entre Web, Studio e Mobile.</p>
           } @else {
             @for (conv of facade.conversations(); track conv.id) {
               <button
@@ -56,8 +56,8 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
             class="cj-btn btn-xs mobile-toggle"
             (click)="mobileListOpen.set(!mobileListOpen())"
           >
-            <app-icon name="menu" [size]="14" />
-            <span>Histórico ({{ facade.conversations().length }})</span>
+            <app-icon name="menu" [size]="13" />
+            <span>Histórico</span>
           </button>
 
           <div class="stage-heading">
@@ -73,12 +73,12 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
             >
               <option value="">Sem projeto (geral)</option>
               @for (p of facade.projects(); track p.id) {
-                <option [value]="p.id">Projeto: {{ p.name }}</option>
+                <option [value]="p.id">{{ p.name }}</option>
               }
             </select>
 
             @if (facade.state() === 'streaming' || facade.state() === 'sending') {
-              <span class="cj-text-shimmer stream-pill">Pensando e gerando...</span>
+              <span class="cj-text-shimmer stream-pill">Pensando...</span>
             } @else if (facade.state() === 'cancelled') {
               <app-status-badge label="Cancelado" tone="warning" />
             } @else if (facade.state() === 'failed') {
@@ -93,16 +93,12 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
               <div class="cj-muted center-note">Carregando histórico sincronizado...</div>
             } @else if (facade.messages().length === 0 && !facade.streamingText()) {
               <div class="welcome-block">
-                <img
-                  src="assets/creatingj-mascot.png"
-                  alt="CreatingJ"
-                  width="64"
-                  height="64"
-                  class="welcome-logo"
-                />
-                <h1>Olá! Como posso ajudar hoje?</h1>
+                <div class="welcome-mark">
+                  <img src="assets/creatingj-mascot.png" alt="CreatingJ" width="34" height="34" />
+                </div>
+                <h1>Como posso ajudar hoje?</h1>
                 <p class="cj-muted">
-                  Conectado às suas Memórias Portáteis, Regras do Projeto e Documentações Oficiais.
+                  Conectado às suas Memórias Portáteis, Constituição do Projeto e Documentações Oficiais.
                 </p>
                 <div class="suggestion-grid">
                   @for (prompt of quickPrompts; track prompt) {
@@ -122,42 +118,30 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                       <div class="turn-meta-row">
                         <span class="turn-meta">CreatingJ</span>
                         <div class="turn-actions">
-                          <button type="button" class="turn-action-btn" (click)="copyText(msg.content)">
+                          <button type="button" class="turn-btn" (click)="copyText(msg.content)">
                             Copiar
                           </button>
                           <button
                             type="button"
-                            class="turn-action-btn"
+                            class="turn-btn"
                             [class.accent]="facade.assistantMode() === 'ARCHITECT'"
-                            title="Exportar decisão arquitetural como ADR em Markdown"
                             (click)="exportAdr(idx, 'md')"
                           >
                             ADR .md
                           </button>
                           <button
                             type="button"
-                            class="turn-action-btn"
+                            class="turn-btn"
                             [class.accent]="facade.assistantMode() === 'ARCHITECT'"
-                            title="Exportar decisão arquitetural como ADR em PDF nativo"
                             (click)="exportAdr(idx, 'pdf')"
                           >
                             ADR .pdf
                           </button>
                           @if (facade.assistantMode() === 'EDU') {
-                            <button
-                              type="button"
-                              class="turn-action-btn accent"
-                              title="Baixar Guia de Onboarding em Markdown"
-                              (click)="exportOnboarding(msg.content, 'md')"
-                            >
+                            <button type="button" class="turn-btn accent" (click)="exportOnboarding(msg.content, 'md')">
                               Guia .md
                             </button>
-                            <button
-                              type="button"
-                              class="turn-action-btn accent"
-                              title="Baixar Guia de Onboarding em PDF nativo"
-                              (click)="exportOnboarding(msg.content, 'pdf')"
-                            >
+                            <button type="button" class="turn-btn accent" (click)="exportOnboarding(msg.content, 'pdf')">
                               Guia .pdf
                             </button>
                           }
@@ -186,7 +170,7 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                     [disabled]="facade.savingChip()"
                     (click)="facade.saveLearnableChip()"
                   >
-                    <span>+ {{ chip.label }}</span>
+                    + {{ chip.label }}
                   </button>
                   <button
                     type="button"
@@ -209,16 +193,18 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
         <div class="composer-wrap">
           <form class="composer-box" (ngSubmit)="send()">
             <div class="mode-row">
-              @for (m of modes; track m.value) {
-                <button
-                  type="button"
-                  class="mode-pill"
-                  [class.active]="facade.assistantMode() === m.value"
-                  (click)="facade.setAssistantMode(m.value)"
-                >
-                  {{ m.label }}
-                </button>
-              }
+              <div class="mode-group">
+                @for (m of modes; track m.value) {
+                  <button
+                    type="button"
+                    class="mode-pill"
+                    [class.active]="facade.assistantMode() === m.value"
+                    (click)="facade.setAssistantMode(m.value)"
+                  >
+                    {{ m.label }}
+                  </button>
+                }
+              </div>
               @if (facade.assistantMode() === 'EDU') {
                 <button
                   type="button"
@@ -251,7 +237,7 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                   aria-label="Parar resposta"
                   (click)="facade.stopGeneration(true)"
                 >
-                  <app-icon name="stop" [size]="14" />
+                  <app-icon name="stop" [size]="13" />
                 </button>
               } @else {
                 <button
@@ -260,14 +246,11 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                   aria-label="Enviar mensagem"
                   [disabled]="!draft.trim()"
                 >
-                  <app-icon name="send" [size]="15" />
+                  <app-icon name="send" [size]="14" />
                 </button>
               }
             </div>
           </form>
-          <p class="disclaimer">
-            O CreatingJ valida regras do projeto e docs oficiais, mas sempre revise e teste código crítico.
-          </p>
         </div>
       </section>
     </div>
@@ -275,13 +258,9 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
   styles: `
     .chat-shell {
       display: grid;
-      grid-template-columns: 246px minmax(0, 1fr);
-      height: calc(100dvh - 88px);
-      min-height: 540px;
-      border: 1px solid var(--cj-border);
-      border-radius: var(--cj-radius);
-      background: var(--cj-surface);
-      overflow: hidden;
+      grid-template-columns: 224px minmax(0, 1fr);
+      height: 100dvh;
+      background: var(--cj-bg);
     }
 
     .history-pane {
@@ -296,22 +275,23 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.75rem 0.85rem;
+      height: 50px;
+      padding: 0 0.75rem;
       border-bottom: 1px solid var(--cj-border);
     }
 
     .history-title {
-      font-size: 0.82rem;
+      font-size: 0.72rem;
       font-weight: 600;
       color: var(--cj-text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
     }
 
     .btn-xs {
-      min-height: 30px;
-      padding: 0.25rem 0.6rem;
-      font-size: 0.78rem;
+      min-height: 26px;
+      padding: 0.18rem 0.55rem;
+      font-size: 0.75rem;
     }
 
     .history-list {
@@ -320,32 +300,37 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       padding: 0.45rem;
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: 0.12rem;
+    }
+
+    .pad {
+      padding: 0.65rem;
+      font-size: 0.8rem;
+      margin: 0;
     }
 
     .history-item {
-      width: 100%;
       text-align: left;
-      padding: 0.55rem 0.65rem;
-      border-radius: 7px;
-      border: 1px solid transparent;
+      border: none;
       background: transparent;
       color: var(--cj-text-muted);
+      padding: 0.42rem 0.55rem;
+      border-radius: 6px;
       cursor: pointer;
-      font-size: 0.84rem;
+      font: inherit;
+      font-size: 0.81rem;
       transition: background 0.12s ease, color 0.12s ease;
     }
 
     .history-item:hover {
-      background: var(--cj-surface-hover);
+      background: var(--cj-surface);
       color: var(--cj-text);
     }
 
     .history-item.active {
-      background: var(--cj-surface);
-      border-color: var(--cj-border);
+      background: var(--cj-surface-elevated);
       color: var(--cj-text);
-      font-weight: 600;
+      font-weight: 500;
     }
 
     .history-item-title {
@@ -355,16 +340,12 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       white-space: nowrap;
     }
 
-    .pad {
-      padding: 0.75rem 0.6rem;
-      font-size: 0.82rem;
-    }
-
     .conversation-stage {
       display: flex;
       flex-direction: column;
+      min-width: 0;
       min-height: 0;
-      background: var(--cj-surface);
+      background: var(--cj-bg);
     }
 
     .stage-bar {
@@ -372,14 +353,15 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.65rem 1.1rem;
+      height: 50px;
+      padding: 0 1.25rem;
       border-bottom: 1px solid var(--cj-border);
-      flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .stage-heading {
+      font-size: 0.86rem;
       font-weight: 600;
-      font-size: 0.9rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -390,20 +372,21 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       display: flex;
       align-items: center;
       gap: 0.6rem;
+      flex-shrink: 0;
     }
 
     .project-picker {
       width: auto;
-      min-width: 170px;
-      max-width: 220px;
-      min-height: 32px;
-      padding: 0.25rem 0.6rem;
-      font-size: 0.8rem;
+      max-width: 210px;
+      min-height: 28px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.78rem;
+      background: var(--cj-surface);
     }
 
     .stream-pill {
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 500;
     }
 
     .mobile-toggle {
@@ -413,36 +396,43 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
     .thread-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 1.5rem 1.25rem;
+      padding: 1.75rem 1.25rem 1.25rem;
     }
 
     .thread-column {
-      max-width: 780px;
+      max-width: 740px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
+      gap: 1.35rem;
     }
 
     .welcome-block {
-      margin: 3rem auto 1rem;
+      margin: 4.5rem auto 1rem;
       text-align: center;
-      max-width: 600px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 0.6rem;
+      max-width: 560px;
     }
 
-    .welcome-logo {
-      object-fit: contain;
+    .welcome-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--cj-surface);
+      border: 1px solid var(--cj-border-strong);
+      margin-bottom: 0.25rem;
     }
 
     .welcome-block h1 {
-      margin: 0.25rem 0 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
     }
 
     .welcome-block p {
@@ -452,28 +442,30 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
 
     .suggestion-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.55rem;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.5rem;
       width: 100%;
-      margin-top: 1rem;
+      margin-top: 0.9rem;
     }
 
     .suggestion-chip {
       text-align: left;
-      padding: 0.7rem 0.85rem;
-      border-radius: 9px;
+      padding: 0.68rem 0.85rem;
+      border-radius: 8px;
       border: 1px solid var(--cj-border);
-      background: var(--cj-bg);
-      color: var(--cj-text);
-      font-size: 0.82rem;
+      background: var(--cj-surface);
+      color: var(--cj-text-secondary);
+      font: inherit;
+      font-size: 0.81rem;
       line-height: 1.4;
       cursor: pointer;
-      transition: border-color 0.14s ease, background 0.14s ease;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
 
     .suggestion-chip:hover {
-      border-color: var(--cj-border-strong);
       background: var(--cj-surface-elevated);
+      border-color: var(--cj-border-strong);
+      color: var(--cj-text);
     }
 
     .turn {
@@ -487,18 +479,17 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
 
     .user-bubble {
       max-width: 82%;
-      padding: 0.7rem 1rem;
-      border-radius: 14px 14px 4px 14px;
+      padding: 0.68rem 0.95rem;
+      border-radius: 12px 12px 4px 12px;
       background: var(--cj-surface-elevated);
       border: 1px solid var(--cj-border);
       white-space: pre-wrap;
-      font-size: 0.9rem;
-      line-height: 1.5;
+      font-size: 0.88rem;
+      line-height: 1.52;
     }
 
     .assistant-turn {
       width: 100%;
-      padding: 0.2rem 0;
     }
 
     .turn-meta-row {
@@ -511,70 +502,65 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
     }
 
     .turn-meta {
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       font-weight: 600;
       color: var(--cj-text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
     }
 
     .turn-actions {
       display: flex;
       align-items: center;
       gap: 0.25rem;
-      flex-wrap: wrap;
+      opacity: 0.75;
+      transition: opacity 0.12s ease;
     }
 
-    .turn-action-btn {
+    .assistant-turn:hover .turn-actions {
+      opacity: 1;
+    }
+
+    .turn-btn {
       border: 1px solid var(--cj-border);
       background: transparent;
       color: var(--cj-text-muted);
-      border-radius: 6px;
-      padding: 0.14rem 0.45rem;
-      font-size: 0.71rem;
+      border-radius: 5px;
+      padding: 0.12rem 0.42rem;
+      font-family: inherit;
+      font-size: 0.7rem;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      transition: background 0.12s ease, color 0.12s ease;
     }
 
-    .turn-action-btn:hover {
+    .turn-btn:hover {
       background: var(--cj-surface-elevated);
       color: var(--cj-text);
-      border-color: var(--cj-border-strong);
     }
 
-    .turn-action-btn.accent {
+    .turn-btn.accent {
       color: var(--cj-primary);
-      border-color: var(--cj-border-strong);
-    }
-
-    .onboarding-trigger {
-      margin-left: auto;
-      border-color: var(--cj-border-strong);
-      color: var(--cj-primary);
+      border-color: var(--cj-primary-border);
+      background: var(--cj-primary-soft);
     }
 
     .learn-bar {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
-      margin-top: 0.25rem;
+      gap: 0.35rem;
     }
 
     .learn-chip {
-      border: 1px solid var(--cj-border-strong);
-      background: var(--cj-bg);
+      border: 1px solid var(--cj-primary-border);
+      background: var(--cj-primary-soft);
       color: var(--cj-primary);
       border-radius: 999px;
-      padding: 0.35rem 0.85rem;
-      font-size: 0.8rem;
-      font-weight: 600;
+      padding: 0.3rem 0.8rem;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
       cursor: pointer;
-      transition: background 0.14s ease;
-    }
-
-    .learn-chip:hover:not(:disabled) {
-      background: var(--cj-surface-elevated);
     }
 
     .learn-dismiss {
@@ -582,69 +568,85 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       background: transparent;
       color: var(--cj-text-muted);
       cursor: pointer;
-      padding: 0.25rem 0.4rem;
-      font-size: 0.8rem;
+      padding: 0.2rem 0.35rem;
     }
 
     .chat-error {
-      padding: 0.75rem 0.9rem;
+      padding: 0.7rem 0.85rem;
       border-radius: var(--cj-radius-sm);
-      border: 1px solid rgba(220, 38, 38, 0.35);
-      background: rgba(220, 38, 38, 0.08);
+      border: 1px solid var(--cj-danger-border);
+      background: var(--cj-danger-soft);
       color: var(--cj-danger);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
 
     .composer-wrap {
-      border-top: 1px solid var(--cj-border);
-      padding: 0.85rem 1.25rem 0.65rem;
-      background: var(--cj-surface);
+      padding: 0.65rem 1.25rem 1rem;
+      background: var(--cj-bg);
     }
 
     .composer-box {
-      max-width: 780px;
+      max-width: 740px;
       margin: 0 auto;
       border: 1px solid var(--cj-border-strong);
-      border-radius: 14px;
-      background: var(--cj-bg);
-      padding: 0.55rem 0.75rem;
+      border-radius: 12px;
+      background: var(--cj-surface);
+      box-shadow: var(--cj-specular), var(--cj-shadow-sm);
+      padding: 0.55rem 0.7rem;
       display: flex;
       flex-direction: column;
       gap: 0.45rem;
-      transition: border-color 0.14s ease;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .composer-box:focus-within {
       border-color: var(--cj-primary);
+      box-shadow: 0 0 0 3px var(--cj-primary-soft);
     }
 
     .mode-row {
       display: flex;
       align-items: center;
-      gap: 0.3rem;
+      justify-content: space-between;
+      gap: 0.4rem;
       flex-wrap: wrap;
     }
 
+    .mode-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--cj-bg);
+      border: 1px solid var(--cj-border);
+      gap: 2px;
+    }
+
     .mode-pill {
-      border: 1px solid transparent;
+      border: none;
       background: transparent;
       color: var(--cj-text-muted);
-      border-radius: 999px;
-      padding: 0.2rem 0.65rem;
-      font-size: 0.75rem;
-      font-weight: 600;
+      border-radius: 5px;
+      padding: 0.2rem 0.6rem;
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 500;
       cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
     }
 
     .mode-pill:hover {
       color: var(--cj-text);
-      background: var(--cj-surface-hover);
     }
 
     .mode-pill.active {
-      background: var(--cj-surface);
-      border-color: var(--cj-border-strong);
+      background: var(--cj-surface-elevated);
       color: var(--cj-text);
+    }
+
+    .onboarding-trigger {
+      border: 1px solid var(--cj-primary-border);
+      background: var(--cj-primary-soft);
+      color: var(--cj-primary);
     }
 
     .input-row {
@@ -655,34 +657,33 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
 
     .composer-textarea {
       flex: 1;
+      resize: none;
       border: none;
       background: transparent;
       color: var(--cj-text);
       font: inherit;
-      font-size: 0.9rem;
-      line-height: 1.45;
-      resize: none;
-      max-height: 220px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      padding: 0.2rem;
       outline: none;
-      padding: 0.2rem 0.15rem;
+      max-height: 160px;
     }
 
     .send-circle {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
       border: none;
       display: grid;
       place-items: center;
-      flex-shrink: 0;
       cursor: pointer;
+      flex-shrink: 0;
       background: var(--cj-btn-primary-bg);
       color: var(--cj-btn-primary-fg);
-      transition: opacity 0.14s ease;
     }
 
     .send-circle:disabled {
-      opacity: 0.35;
+      opacity: 0.3;
       cursor: not-allowed;
     }
 
@@ -691,23 +692,16 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       color: #ffffff;
     }
 
-    .disclaimer {
-      max-width: 780px;
-      margin: 0.45rem auto 0;
-      text-align: center;
-      font-size: 0.72rem;
-      color: var(--cj-text-muted);
-    }
-
     .center-note {
       text-align: center;
       padding: 2rem;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       .chat-shell {
         grid-template-columns: minmax(0, 1fr);
+        height: calc(100dvh - 50px);
         position: relative;
       }
 
@@ -715,7 +709,7 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
         display: none;
         position: absolute;
         inset: 0 auto 0 0;
-        width: 260px;
+        width: 248px;
         z-index: 20;
         box-shadow: var(--cj-shadow);
       }

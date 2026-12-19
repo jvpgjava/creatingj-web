@@ -13,22 +13,29 @@ import { IconComponent } from '../../shared/ui/icon.component';
   template: `
     <main class="auth-page">
       <div class="top-action">
-        <button type="button" class="cj-btn" (click)="theme.toggle()">
-          <app-icon [name]="theme.mode() === 'dark' ? 'sun' : 'moon'" [size]="15" />
-          <span>{{ theme.mode() === 'dark' ? 'Tema claro' : 'Tema escuro' }}</span>
+        <a routerLink="/download" class="cj-btn top-btn">Baixar Studio IDE</a>
+        <button
+          type="button"
+          class="cj-btn top-btn"
+          (click)="theme.toggle()"
+          [attr.aria-label]="theme.mode() === 'dark' ? 'Tema claro' : 'Tema escuro'"
+        >
+          <app-icon [name]="theme.mode() === 'dark' ? 'sun' : 'moon'" [size]="14" />
         </button>
       </div>
 
-      <section class="cj-card auth-card" aria-labelledby="login-heading">
+      <section class="auth-card" aria-labelledby="login-heading">
         <div class="auth-hero">
-          <img
-            src="assets/creatingj-mascot.png"
-            alt="Mascote 3D CreatingJ"
-            class="auth-mascot"
-            width="124"
-            height="124"
-          />
-          <h1 id="login-heading">CreatingJ</h1>
+          <div class="logo-tile">
+            <img
+              src="assets/creatingj-mascot.png"
+              alt="CreatingJ"
+              class="auth-mascot"
+              width="34"
+              height="34"
+            />
+          </div>
+          <h1 id="login-heading">Entrar no CreatingJ</h1>
           <p class="auth-tagline">Não existe limite para sua imaginação.</p>
         </div>
 
@@ -57,7 +64,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
               formControlName="password"
               class="cj-input"
               autocomplete="current-password"
-              placeholder="Sua senha"
+              placeholder="••••••••••••"
             />
           </div>
 
@@ -66,13 +73,13 @@ import { IconComponent } from '../../shared/ui/icon.component';
             class="cj-btn cj-btn-primary auth-submit"
             [disabled]="submitting() || form.invalid"
           >
-            {{ submitting() ? 'Entrando...' : 'Entrar na plataforma' }}
+            {{ submitting() ? 'Entrando...' : 'Continuar' }}
           </button>
         </form>
 
         <nav class="auth-links" aria-label="Ações de conta">
-          <a routerLink="/download">Baixar IDE Desktop</a>
           <a routerLink="/activate">Ativar convite</a>
+          <span class="sep" aria-hidden="true">·</span>
           <a routerLink="/reset-password">Esqueci minha senha</a>
         </nav>
       </section>
@@ -85,21 +92,33 @@ import { IconComponent } from '../../shared/ui/icon.component';
       place-items: center;
       padding: 1.5rem;
       position: relative;
-      background: var(--cj-bg);
+      background-color: var(--cj-bg);
+      background-image: radial-gradient(var(--cj-border-strong) 1px, transparent 1px);
+      background-size: 24px 24px;
     }
 
     .top-action {
       position: fixed;
-      top: 1rem;
-      right: 1rem;
+      top: 1.1rem;
+      right: 1.25rem;
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    .top-btn {
+      min-height: 32px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
     }
 
     .auth-card {
       width: 100%;
-      max-width: 390px;
-      padding: 2rem 1.75rem;
-      border-top: 3px solid var(--cj-accent);
-      box-shadow: var(--cj-shadow);
+      max-width: 376px;
+      padding: 2rem 1.85rem 1.65rem;
+      background: var(--cj-surface);
+      border: 1px solid var(--cj-border-strong);
+      border-radius: 12px;
+      box-shadow: var(--cj-specular), var(--cj-shadow);
       display: flex;
       flex-direction: column;
       gap: 1.25rem;
@@ -113,61 +132,77 @@ import { IconComponent } from '../../shared/ui/icon.component';
       gap: 0.4rem;
     }
 
-    .auth-mascot {
-      width: 72px;
-      height: 72px;
+    .logo-tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: var(--cj-surface-elevated);
+      border: 1px solid var(--cj-border-strong);
+      margin-bottom: 0.25rem;
+    }
+
+    .logo-tile img {
       object-fit: contain;
     }
 
     h1 {
-      margin: 0.25rem 0 0;
-      font-size: 1.45rem;
-      font-weight: 700;
+      margin: 0;
+      font-size: 1.28rem;
+      font-weight: 600;
       letter-spacing: -0.025em;
     }
 
     .auth-tagline {
       margin: 0;
-      font-size: 0.86rem;
-      font-weight: 500;
+      font-size: 0.84rem;
       color: var(--cj-text-muted);
+      max-width: 280px;
     }
 
     .auth-alert {
-      padding: 0.65rem 0.85rem;
+      padding: 0.62rem 0.8rem;
       border-radius: var(--cj-radius-sm);
-      border: 1px solid rgba(220, 38, 38, 0.35);
-      background: rgba(220, 38, 38, 0.08);
+      border: 1px solid var(--cj-danger-border);
+      background: var(--cj-danger-soft);
       color: var(--cj-danger);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
 
     .auth-form {
       display: flex;
       flex-direction: column;
-      gap: 0.9rem;
+      gap: 0.85rem;
     }
 
     .auth-submit {
-      min-height: 42px;
+      min-height: 38px;
       width: 100%;
       margin-top: 0.25rem;
     }
 
     .auth-links {
       display: flex;
-      justify-content: space-between;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      padding-top: 0.5rem;
+      justify-content: center;
+      align-items: center;
+      gap: 0.6rem;
+      padding-top: 0.75rem;
       border-top: 1px solid var(--cj-border);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      color: var(--cj-text-muted);
     }
 
-    @media (max-width: 480px) {
-      .auth-card {
-        padding: 1.5rem 1.25rem;
-      }
+    .auth-links a {
+      color: var(--cj-text-secondary);
+    }
+
+    .auth-links a:hover {
+      color: var(--cj-text);
+    }
+
+    .sep {
+      opacity: 0.45;
     }
   `,
 })
@@ -183,30 +218,26 @@ export class LoginComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
+    password: ['', [Validators.required]],
   });
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid || this.submitting()) {
       return;
     }
-
-    this.errorMessage.set(null);
     this.submitting.set(true);
+    this.errorMessage.set(null);
     const { email, password } = this.form.getRawValue();
-
-    this.auth.login(email, password).subscribe({
-      next: () => {
-        this.submitting.set(false);
-        const returnUrl = sanitizeInternalReturnUrl(
-          this.route.snapshot.queryParamMap.get('returnUrl'),
-        );
-        void this.router.navigateByUrl(returnUrl);
-      },
-      error: (err: unknown) => {
-        this.submitting.set(false);
-        this.errorMessage.set(normalizeApiError(err).message);
-      },
-    });
+    try {
+      await this.auth.login(email.trim(), password);
+      const returnUrl = sanitizeInternalReturnUrl(
+        this.route.snapshot.queryParamMap.get('returnUrl')
+      );
+      await this.router.navigateByUrl(returnUrl);
+    } catch (error) {
+      this.errorMessage.set(normalizeApiError(error).message);
+    } finally {
+      this.submitting.set(false);
+    }
   }
 }

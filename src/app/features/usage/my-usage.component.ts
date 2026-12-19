@@ -145,7 +145,8 @@ import { UsageApiService } from './usage-api.service';
 
     .meter-fill {
       height: 100%;
-      background: linear-gradient(90deg, var(--cj-primary), var(--cj-accent));
+      background: var(--cj-primary);
+      border-radius: 999px;
     }
 
     .small {

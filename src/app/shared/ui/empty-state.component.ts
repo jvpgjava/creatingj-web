@@ -6,13 +6,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <div class="empty-state">
       @if (showMascot()) {
-        <div class="mascot-aura">
+        <div class="mascot-wrap">
           <img
             src="assets/creatingj-mascot.png"
-            alt="Mascote CreatingJ"
+            alt="CreatingJ"
             class="mascot"
-            width="108"
-            height="108"
+            width="56"
+            height="56"
           />
         </div>
       }
@@ -28,42 +28,39 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 3rem 1.5rem;
-      border: 1px solid var(--cj-border);
+      padding: 2.75rem 1.5rem;
+      border: 1px dashed var(--cj-border-strong);
       border-radius: var(--cj-radius);
-      background:
-        radial-gradient(circle at 50% 25%, rgba(14, 165, 233, 0.09), transparent 55%),
-        var(--cj-surface);
-      box-shadow: var(--cj-shadow);
-      gap: 0.5rem;
+      background: var(--cj-surface);
+      gap: 0.45rem;
     }
 
-    .mascot-aura {
-      width: 124px;
-      height: 124px;
-      border-radius: 999px;
+    .mascot-wrap {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
       display: grid;
       place-items: center;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.16), transparent 72%);
-      margin-bottom: 0.35rem;
+      background: var(--cj-surface-elevated);
+      border: 1px solid var(--cj-border);
+      margin-bottom: 0.4rem;
     }
 
     .mascot {
       object-fit: contain;
-      filter: drop-shadow(0 12px 22px rgba(14, 165, 233, 0.3));
     }
 
     h3 {
       margin: 0;
-      font-size: 1.08rem;
-      font-weight: 700;
+      font-size: 0.98rem;
+      font-weight: 600;
       letter-spacing: -0.015em;
     }
 
     p {
-      margin: 0 0 0.4rem;
-      max-width: 440px;
-      font-size: 0.9rem;
+      margin: 0 0 0.35rem;
+      max-width: 420px;
+      font-size: 0.86rem;
     }
   `,
 })
