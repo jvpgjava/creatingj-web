@@ -134,10 +134,14 @@ export interface ConversationsPageResponse {
 
 export type AssistantMode = 'DEFAULT' | 'EDU' | 'ARCHITECT';
 
+/** Preferência de roteamento do harness; quem escolhe provedor/modelo é o servidor. */
+export type RoutingPreference = 'AUTO' | 'FAST' | 'QUALITY' | 'PRIVATE';
+
 export interface SendMessageRequest {
   content: string;
   projectId?: string | null;
   assistantMode?: AssistantMode;
+  routingPreference?: RoutingPreference;
 }
 
 export interface MessageResponse {
@@ -150,7 +154,9 @@ export interface MessageResponse {
 
 export interface GenerationSummaryResponse {
   id: string;
+  /** Modelo/provedor que realmente responderam (harness). */
   modelId?: string | null;
+  providerId?: string | null;
   status: string;
   promptTokens?: number | null;
   completionTokens?: number | null;
