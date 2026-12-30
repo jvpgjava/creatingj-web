@@ -3,7 +3,9 @@ import { firstValueFrom } from 'rxjs';
 import {
   AssistantMode,
   ConversationSummaryResponse,
+  GenerationSummaryResponse,
   MessageResponse,
+  RoutingPreference,
   ProjectResponse,
 } from '../../core/api/api-v1.models';
 import { NotificationService } from '../../core/errors/notification.service';
@@ -11,6 +13,20 @@ import { normalizeApiError } from '../../core/errors/problem-detail';
 import { MemoriesApiService } from '../memories/memories-api.service';
 import { ProjectsApiService } from '../projects/projects-api.service';
 import { ConversationsApiService } from './conversations-api.service';
+import { formatModelProvider, isRoutingPreference } from './routing-preference';
+
+const ROUTING_PREFERENCE_STORAGE_KEY = 'creatingj.routingPreference';
+
+function storedRoutingPreference(): RoutingPreference {
+  try {
+    // chave antiga lida só para não perder a preferência salva
+    const value = localStorage.getItem(ROUTING_PREFERENCE_STORAGE_KEY)
+      ?? localStorage.getItem('creatingj.modelPreference');
+    return isRoutingPreference(value) ? value : 'AUTO';
+  } catch {
+    return 'AUTO';
+  }
+}
 
 export type GenerationUiState =
   | 'idle'
@@ -91,6 +107,8 @@ export class ConversationsFacade {
   private readonly activeConversationSignal = signal<ConversationSummaryResponse | null>(null);
   private readonly selectedProjectIdSignal = signal<string | null>(null);
   private readonly assistantModeSignal = signal<AssistantMode>('DEFAULT');
+  private readonly routingPreferenceSignal = signal<RoutingPreference>(storedRoutingPreference());
+  private readonly lastModelLineSignal = signal<string | null>(null);
   private readonly messagesSignal = signal<readonly MessageResponse[]>([]);
   private readonly stateSignal = signal<GenerationUiState>('idle');
   private readonly streamingTextSignal = signal('');
@@ -108,6 +126,9 @@ export class ConversationsFacade {
   readonly activeConversation = this.activeConversationSignal.asReadonly();
   readonly selectedProjectId = this.selectedProjectIdSignal.asReadonly();
   readonly assistantMode = this.assistantModeSignal.asReadonly();
+  readonly routingPreference = this.routingPreferenceSignal.asReadonly();
+  /** Linha "modelo: X · provedor" da última geração, só se o servidor informou. */
+  readonly lastModelLine = this.lastModelLineSignal.asReadonly();
   readonly messages = this.messagesSignal.asReadonly();
   readonly state = this.stateSignal.asReadonly();
   readonly streamingText = this.streamingTextSignal.asReadonly();
@@ -144,6 +165,31 @@ export class ConversationsFacade {
 
   setAssistantMode(mode: AssistantMode): void {
     this.assistantModeSignal.set(mode);
+  }
+
+  setRoutingPreference(preference: RoutingPreference): void {
+    this.routingPreferenceSignal.set(preference);
+    try {
+      localStorage.setItem(ROUTING_PREFERENCE_STORAGE_KEY, preference);
+    } catch {
+      // preferência vale para a sessão mesmo sem persistir
+    }
+  }
+
+  private noteModelLine(modelId?: string | null, providerId?: string | null): void {
+    const line = formatModelProvider(modelId, providerId);
+    if (line) {
+      this.lastModelLineSignal.set(line);
+    }
+  }
+
+  private noteModelLineFromHistory(generations?: readonly GenerationSummaryResponse[]): void {
+    const last = [...(generations ?? [])]
+      .reverse()
+      .find((generation) => formatModelProvider(generation.modelId, generation.providerId));
+    if (last) {
+      this.noteModelLine(last.modelId, last.providerId);
+    }
   }
 
   dismissLearnableChip(): void {
@@ -193,12 +239,14 @@ export class ConversationsFacade {
     this.errorSignal.set(null);
     this.streamingTextSignal.set('');
     this.learnableChipSignal.set(null);
+    this.lastModelLineSignal.set(null);
     this.stateSignal.set('idle');
 
     this.api.getHistory(conversationId).subscribe({
       next: (history) => {
         this.activeConversationSignal.set(history.conversation);
         this.messagesSignal.set(history.messages);
+        this.noteModelLineFromHistory(history.generations);
         this.loadingHistorySignal.set(false);
       },
       error: (err: unknown) => {
@@ -214,6 +262,7 @@ export class ConversationsFacade {
     this.messagesSignal.set([]);
     this.streamingTextSignal.set('');
     this.learnableChipSignal.set(null);
+    this.lastModelLineSignal.set(null);
     this.errorSignal.set(null);
     this.stateSignal.set('idle');
   }
@@ -255,6 +304,7 @@ export class ConversationsFacade {
         conversation.id,
         content,
         (payload) => {
+          this.noteModelLine(payload.modelId, payload.providerId);
           if (payload.generationId) {
             this.activeGenerationIdSignal.set(payload.generationId);
           }
@@ -277,6 +327,7 @@ export class ConversationsFacade {
         {
           projectId: this.selectedProjectIdSignal(),
           assistantMode: this.assistantModeSignal(),
+          routingPreference: this.routingPreferenceSignal(),
         },
       );
 
@@ -322,6 +373,7 @@ export class ConversationsFacade {
       const history = await firstValueFrom(this.api.getHistory(conversationId));
       this.activeConversationSignal.set(history.conversation);
       this.messagesSignal.set(history.messages);
+      this.noteModelLineFromHistory(history.generations);
       this.streamingTextSignal.set('');
       this.activeGenerationIdSignal.set(null);
       if (this.stateSignal() === 'streaming' || this.stateSignal() === 'sending') {

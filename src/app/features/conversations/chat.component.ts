@@ -11,6 +11,7 @@ import {
   slugifyFilename,
 } from './adr-exporter';
 import { ConversationsFacade } from './conversations.facade';
+import { ROUTING_PREFERENCES } from './routing-preference';
 import { SafeMarkdownComponent } from './safe-markdown.component';
 
 @Component({
@@ -137,7 +138,10 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                           >
                             ADR .pdf
                           </button>
-                          @if (facade.assistantMode() === 'EDU') {
+                          @if (facade.lastModelLine(); as modelLine) {
+                <span class="model-line" title="Modelo e provedor da última resposta">{{ modelLine }}</span>
+              }
+              @if (facade.assistantMode() === 'EDU') {
                             <button type="button" class="turn-btn accent" (click)="exportOnboarding(msg.content, 'md')">
                               Guia .md
                             </button>
@@ -156,7 +160,12 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
               @if (facade.streamingText()) {
                 <article class="turn">
                   <div class="assistant-turn">
-                    <div class="turn-meta cj-text-shimmer">CreatingJ · respondendo...</div>
+                    <div class="turn-meta cj-text-shimmer">
+                      CreatingJ · respondendo...
+                      @if (facade.lastModelLine(); as modelLine) {
+                        <span class="model-line">· {{ modelLine }}</span>
+                      }
+                    </div>
                     <app-safe-markdown [content]="facade.streamingText()" />
                   </div>
                 </article>
@@ -202,6 +211,21 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
                     (click)="facade.setAssistantMode(m.value)"
                   >
                     {{ m.label }}
+                  </button>
+                }
+              </div>
+              <div class="mode-group" role="group" aria-label="Preferência de roteamento">
+                <span class="model-label" aria-hidden="true">Roteamento</span>
+                @for (option of routingPreferences; track option.value) {
+                  <button
+                    type="button"
+                    class="mode-pill"
+                    [class.active]="facade.routingPreference() === option.value"
+                    [attr.aria-pressed]="facade.routingPreference() === option.value"
+                    [title]="option.hint"
+                    (click)="facade.setRoutingPreference(option.value)"
+                  >
+                    {{ option.label }}
                   </button>
                 }
               </div>
@@ -509,7 +533,25 @@ import { SafeMarkdownComponent } from './safe-markdown.component';
       letter-spacing: 0.06em;
     }
 
+    .model-line {
+      font-size: 0.7rem;
+      color: var(--cj-text-muted);
+      font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .model-label {
+      align-self: center;
+      padding: 0 0.35rem 0 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--cj-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
     .turn-actions {
+      margin-left: auto;
       display: flex;
       align-items: center;
       gap: 0.25rem;
@@ -734,6 +776,8 @@ export class ChatComponent implements OnInit, OnDestroy {
     { value: 'EDU', label: 'Modo EDU' },
     { value: 'ARCHITECT', label: 'Arquiteto' },
   ];
+
+  protected readonly routingPreferences = ROUTING_PREFERENCES;
 
   protected readonly quickPrompts = [
     'Explique didaticamente como o produto funciona (Modo EDU)',

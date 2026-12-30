@@ -10,6 +10,7 @@ import {
   CreateConversationRequest,
   GenerationSummaryResponse,
   MessageExchangeResponse,
+  RoutingPreference,
 } from '../../core/api/api-v1.models';
 import { SseFrame, postSseStream } from '../../shared/utils/sse-client';
 
@@ -22,6 +23,9 @@ export interface SseGenerationEventPayload {
   readonly completionTokens?: number | null;
   readonly totalTokens?: number | null;
   readonly errorCode?: string | null;
+  /** Opcionais: backend sem harness simplesmente não manda. */
+  readonly modelId?: string | null;
+  readonly providerId?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -49,6 +53,7 @@ export class ConversationsApiService {
     content: string,
     projectId?: string | null,
     assistantMode?: AssistantMode,
+    routingPreference?: RoutingPreference,
   ): Observable<MessageExchangeResponse> {
     return this.http.post<MessageExchangeResponse>(
       `${this.baseUrl}/${encodeURIComponent(conversationId)}/messages`,
@@ -56,6 +61,7 @@ export class ConversationsApiService {
         content,
         ...(projectId ? { projectId } : {}),
         ...(assistantMode ? { assistantMode } : {}),
+        ...(routingPreference ? { routingPreference } : {}),
       },
     );
   }
@@ -75,7 +81,11 @@ export class ConversationsApiService {
     content: string,
     onEvent: (payload: SseGenerationEventPayload, frame: SseFrame) => void,
     signal: AbortSignal,
-    options?: { readonly projectId?: string | null; readonly assistantMode?: AssistantMode },
+    options?: {
+      readonly projectId?: string | null;
+      readonly assistantMode?: AssistantMode;
+      readonly routingPreference?: RoutingPreference;
+    },
   ): Promise<void> {
     const url = `${this.baseUrl}/${encodeURIComponent(conversationId)}/messages/stream`;
     return postSseStream(
@@ -84,6 +94,7 @@ export class ConversationsApiService {
         content,
         ...(options?.projectId ? { projectId: options.projectId } : {}),
         ...(options?.assistantMode ? { assistantMode: options.assistantMode } : {}),
+        ...(options?.routingPreference ? { routingPreference: options.routingPreference } : {}),
       },
       (frame) => {
         if (!frame.data) {
